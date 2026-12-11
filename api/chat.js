@@ -60,12 +60,28 @@ function checkRateLimit(ip, { skipCooldown = false } = {}) {
 }
 
 function isOriginAllowed(req) {
-  const allowedEnv = process.env.ALLOWED_ORIGINS;
-  if (!allowedEnv) return true;
   const origin = req.headers.origin || '';
   if (!origin) return true;
+
+  // Same-origin browser requests must remain allowed even when an optional
+  // cross-origin allowlist is configured in the deployment environment.
+  // Browsers send Origin on POST requests, which is why GET provider checks
+  // can succeed while mission-quiz POST requests are rejected with HTTP 403.
+  const requestHost = String(
+    req.headers['x-forwarded-host'] || req.headers.host || ''
+  ).split(',')[0].trim().toLowerCase();
+
+  try {
+    const originUrl = new URL(origin);
+    if (requestHost && originUrl.host.toLowerCase() === requestHost) return true;
+  } catch {
+    return false;
+  }
+
+  const allowedEnv = process.env.ALLOWED_ORIGINS;
+  if (!allowedEnv) return true;
   const allowedList = allowedEnv.split(',').map((s) => s.trim()).filter(Boolean);
-  return allowedList.some((allowed) => origin.startsWith(allowed));
+  return allowedList.some((allowed) => origin === allowed || origin.startsWith(allowed));
 }
 
 function resolveMood({ isSpam, isAbusive }) {
