@@ -15,21 +15,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 </head>
 <body data-mood="chill">
-  <div class="sky-scene" aria-hidden="true">
-    <div class="sky-cloud cloud-top cloud-top-one"></div>
-    <div class="sky-cloud cloud-top cloud-top-two"></div>
-    <div class="sky-cloud cloud-bottom cloud-bottom-one"></div>
-    <div class="sky-cloud cloud-bottom cloud-bottom-two"></div>
-    <img class="cliff-tree-art" src="assets/cliff-tree.svg" alt="" />
-    <div class="wind-leaves">
-      <span class="wind-leaf leaf-1"></span><span class="wind-leaf leaf-2"></span>
-      <span class="wind-leaf leaf-3"></span><span class="wind-leaf leaf-4"></span>
-      <span class="wind-leaf leaf-5"></span><span class="wind-leaf leaf-6"></span>
-      <span class="wind-leaf leaf-7"></span><span class="wind-leaf leaf-8"></span>
-      <span class="wind-leaf leaf-9"></span><span class="wind-leaf leaf-10"></span>
-      <span class="wind-leaf leaf-11"></span><span class="wind-leaf leaf-12"></span>
-    </div>
-  </div>
   <div class="app-shell">
     <!-- Mobile sidebar toggle -->
     <button type="button" class="sidebar-toggle" id="nav-toggle" aria-expanded="false" aria-controls="app-sidebar" aria-label="Buka menu">
@@ -397,5 +382,25 @@
   <script src="icons.js"></script>
   <script src="app.js"></script>
   <script src="ui-enhance.js"></script>
+  <script>
+    (() => {
+      const sidebar = document.getElementById("site-top");
+      const toggle = document.getElementById("nav-toggle");
+      const closeSidebar = () => {
+        sidebar?.classList.remove("mobile-open");
+        toggle?.setAttribute("aria-expanded", "false");
+      };
+      toggle?.addEventListener("click", () => {
+        const isOpen = sidebar?.classList.toggle("mobile-open");
+        toggle.setAttribute("aria-expanded", String(Boolean(isOpen)));
+      });
+      document.querySelectorAll(".tab-btn").forEach((button) => {
+        button.addEventListener("click", closeSidebar);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeSidebar();
+      });
+    })();
+  </script>
 </body>
 </html>
