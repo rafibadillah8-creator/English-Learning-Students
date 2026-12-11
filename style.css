@@ -1498,3 +1498,204 @@ input[type="text"], input[type="search"], textarea, select { background: rgba(25
     padding-left: 12px;
   }
 }
+
+
+/* =====================================================================
+   LIAM AI — SKY GARDEN REDESIGN
+   A light, airy interface with a restrained animated landscape canopy.
+   ===================================================================== */
+:root {
+  color-scheme: light;
+  --bg: #f4f8f4;
+  --bg-elevated: #ffffff;
+  --surface: rgba(255, 255, 255, .82);
+  --surface-2: rgba(236, 245, 237, .9);
+  --surface-solid: #ffffff;
+  --border: rgba(42, 91, 64, .13);
+  --border-strong: rgba(42, 91, 64, .25);
+  --text: #18372b;
+  --text-muted: #688074;
+  --accent: #32845a;
+  --accent-hover: #246b46;
+  --accent-2: #e9ad59;
+  --accent-light: #70b88a;
+  --accent-glow: rgba(50, 132, 90, .16);
+  --glass-blur: saturate(145%) blur(18px);
+  --shadow-lg: 0 18px 48px rgba(48, 91, 66, .10);
+}
+body {
+  background:
+    radial-gradient(850px 380px at 82% 0%, rgba(186, 220, 194, .40), transparent 72%),
+    linear-gradient(180deg, #eaf5f5 0%, #f5f9f4 310px, #f4f8f4 100%);
+  color: var(--text);
+}
+.galaxy-background { display: none !important; }
+.app-shell { z-index: 2; }
+.site-top {
+  background: linear-gradient(to bottom, rgba(238, 248, 247, .88), rgba(238, 248, 247, 0));
+}
+.site-top.is-scrolled {
+  background: linear-gradient(to bottom, rgba(244, 249, 245, .97) 72%, rgba(244, 249, 245, 0));
+}
+.topbar, .tab-nav, .card, .lesson-card, .guide-card, .chat-box, .chat-input-bar {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: 0 12px 34px rgba(45, 86, 61, .075), inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.topbar, .tab-nav { background: rgba(255,255,255,.78); }
+.brand-avatar {
+  color: #fff;
+  background: linear-gradient(145deg, #4d9c70, #2c704d);
+  border: 0;
+  box-shadow: 0 7px 18px rgba(50,132,90,.2);
+}
+.brand h1 { color: #1e4934; }
+.subtitle, .section-header p, .guide-card p { color: var(--text-muted); }
+.badge-free { color: #28764d; background: #e7f5e9; border-color: #c8e7d0; }
+.mood-status { color: #47715a; background: #f0f7f0; border-color: #d7e9d9; box-shadow: none; }
+.lang-toggle, .icon-toggle, .btn-secondary, .nav-toggle {
+  color: #315c43; background: rgba(255,255,255,.86); border-color: var(--border);
+}
+.icon-toggle.active { color: #32845a; background: #eaf6ec; border-color: #cce7d2; }
+.tab-btn { color: #71877a; }
+.tab-btn:hover { color: #28583e; background: #eff6ef; }
+.tab-btn.active, .nav-indicator {
+  color: #fff;
+  background: linear-gradient(135deg, #4b9a6a, #2f7950);
+  box-shadow: 0 7px 18px rgba(50,132,90,.20);
+}
+.btn-primary {
+  color: #fff;
+  background: linear-gradient(135deg, #4b9a6a, #2f7950);
+  box-shadow: 0 5px 16px rgba(50,132,90,.19);
+}
+.btn-primary:hover { box-shadow: 0 10px 24px rgba(50,132,90,.22); }
+.btn-cta { color: #234a34; }
+.card, .chat-box { border-radius: 22px; }
+.lesson-card, .guide-card { background: rgba(255,255,255,.78); }
+.lesson-card:hover, .guide-card:hover {
+  background: #fff;
+  border-color: rgba(50,132,90,.28);
+  box-shadow: 0 18px 38px rgba(45,86,61,.11);
+}
+.level-tag { color: #39734e; background: #edf7ed; border-color: #d8ebda; }
+.guide-card h3 { color: #39805a; }
+.vocab-list, .msg-ai, .chat-quick-prompts { color: #526e5d; }
+.msg-ai { background: #f2f7f1; border-color: #e0ebe0; }
+.msg-user { background: linear-gradient(135deg, #4b9a6a, #2f7950); }
+.quick-pill { color: #5d7968; background: #f5faf5; border-color: #dfebe0; }
+.quick-pill:hover { color: #2f6848; background: #edf6ed; border-color: #a9d0b2; }
+input[type="text"], input[type="search"], textarea, select {
+  color: #254b35; background: rgba(255,255,255,.92); border-color: #dce9de;
+}
+input::placeholder, textarea::placeholder { color: #94a99a; }
+input:focus, textarea:focus, select:focus { border-color: #78b68a; box-shadow: 0 0 0 3px rgba(88,158,108,.13); }
+.grammar-guide-grid .guide-card { box-shadow: 0 8px 24px rgba(45,86,61,.045); }
+.table-wrap, .verb-table th, .checker-result, .prompt-box, .reading-passage,
+.tryout-q-card, .tryout-stats span, .tier-badge, .lb-item, .sync-badge {
+  color: #355b43; background: #f6faf6; border-color: #e1ece1;
+}
+.verb-table th { color: #5e7968; }
+.verb-table tr:hover td, .tryout-opt:hover { background: #edf6ed; }
+.champion-card { background: linear-gradient(135deg, #fff7e8, #edf6ed); border-color: #ead8b7; }
+.champion-crown, .timer-pill { color: #a8752c; }
+.champion-meta { color: #718777; }
+.lb-score { color: #32845a; }
+.guide-modal-backdrop { background: rgba(22, 47, 33, .38); }
+.guide-modal-card { background: #fff; border-color: #e0ebe0; box-shadow: 0 24px 70px rgba(28,65,43,.2); }
+.guide-modal-close { color: #315c43; background: #f2f7f2; border-color: #e1ebe1; }
+.auth-message { color: #b34b4b; }
+.tab-btn:focus-visible, .btn-primary:focus-visible, .btn-secondary:focus-visible,
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline-color: #66a77a; }
+
+/* Decorative sky: layered clouds, right-hand cliff, and wind-carried leaves. */
+.sky-scene {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 50%;
+  width: min(100%, 1600px);
+  height: 310px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.sky-cloud {
+  position: absolute;
+  width: 190px;
+  height: 43px;
+  border-radius: 60px;
+  background: rgba(255,255,255,.76);
+  filter: blur(1.2px);
+  box-shadow: 34px -17px 0 -5px rgba(255,255,255,.78), 75px -5px 0 -9px rgba(255,255,255,.66), 112px 5px 0 -12px rgba(255,255,255,.7);
+}
+.cloud-top { top: 25px; opacity: .62; animation: cloud-drift 76s linear infinite; }
+.cloud-top-one { left: 7%; transform: scale(.78); }
+.cloud-top-two { left: 47%; top: 58px; transform: scale(.58); animation-duration: 104s; animation-direction: reverse; opacity: .48; }
+.cloud-bottom { top: 235px; opacity: .42; animation: cloud-drift 90s linear infinite; }
+.cloud-bottom-one { left: 15%; transform: scale(.62); }
+.cloud-bottom-two { left: 58%; top: 250px; transform: scale(.8); animation-duration: 115s; animation-direction: reverse; }
+@keyframes cloud-drift { from { translate: -35px 0; } to { translate: 90px 0; } }
+.cliff-tree-art {
+  position: absolute;
+  top: -8px;
+  right: -5px;
+  width: clamp(210px, 27vw, 390px);
+  height: auto;
+  opacity: .98;
+  filter: drop-shadow(0 15px 18px rgba(45,90,59,.10));
+}
+.wind-leaves { position: absolute; inset: 0; overflow: hidden; }
+.wind-leaf {
+  position: absolute;
+  top: var(--leaf-y, 115px);
+  right: -24px;
+  width: var(--leaf-size, 13px);
+  height: calc(var(--leaf-size, 13px) * .62);
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, #9fcf87, #4f985d);
+  opacity: 0;
+  transform: rotate(25deg);
+  animation: leaf-breeze var(--leaf-duration, 17s) linear var(--leaf-delay, 0s) infinite;
+}
+.wind-leaf::after {
+  content: "";
+  position: absolute;
+  left: 15%; top: 48%;
+  width: 72%; height: 1px;
+  background: rgba(255,255,255,.52);
+  transform: rotate(-18deg);
+}
+.leaf-1 { --leaf-y: 112px; --leaf-size: 15px; --leaf-duration: 18s; --leaf-delay: -2s; }
+.leaf-2 { --leaf-y: 154px; --leaf-size: 10px; --leaf-duration: 22s; --leaf-delay: -9s; }
+.leaf-3 { --leaf-y: 86px; --leaf-size: 12px; --leaf-duration: 20s; --leaf-delay: -13s; }
+.leaf-4 { --leaf-y: 192px; --leaf-size: 16px; --leaf-duration: 24s; --leaf-delay: -5s; }
+.leaf-5 { --leaf-y: 132px; --leaf-size: 8px; --leaf-duration: 16s; --leaf-delay: -11s; }
+.leaf-6 { --leaf-y: 218px; --leaf-size: 11px; --leaf-duration: 21s; --leaf-delay: -3s; }
+.leaf-7 { --leaf-y: 72px; --leaf-size: 9px; --leaf-duration: 19s; --leaf-delay: -15s; }
+.leaf-8 { --leaf-y: 174px; --leaf-size: 13px; --leaf-duration: 23s; --leaf-delay: -7s; }
+.leaf-9 { --leaf-y: 102px; --leaf-size: 7px; --leaf-duration: 17s; --leaf-delay: -6s; }
+.leaf-10 { --leaf-y: 205px; --leaf-size: 12px; --leaf-duration: 25s; --leaf-delay: -17s; }
+.leaf-11 { --leaf-y: 145px; --leaf-size: 9px; --leaf-duration: 20s; --leaf-delay: -4s; }
+.leaf-12 { --leaf-y: 58px; --leaf-size: 11px; --leaf-duration: 22s; --leaf-delay: -10s; }
+@keyframes leaf-breeze {
+  0% { right: -4%; opacity: 0; transform: translate3d(0,-8px,0) rotate(15deg); }
+  8% { opacity: .9; }
+  48% { transform: translate3d(-52vw,18px,0) rotate(210deg); }
+  92% { opacity: .78; }
+  100% { right: 104%; opacity: 0; transform: translate3d(0,34px,0) rotate(390deg); }
+}
+@media (max-width: 820px) {
+  .sky-scene { height: 245px; }
+  .cliff-tree-art { width: 205px; right: -36px; top: -5px; }
+  .cloud-bottom { top: 205px; }
+  .site-top { background: linear-gradient(to bottom, rgba(238,248,247,.94), rgba(238,248,247,0)); }
+  .app-shell { padding-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-cloud, .wind-leaf { animation: none !important; }
+  .wind-leaf { opacity: .35; }
+}
