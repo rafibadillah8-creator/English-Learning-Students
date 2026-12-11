@@ -210,7 +210,7 @@ function providerError(provider, status, model = '') {
   return err;
 }
 
-async function callGemini({ provider, systemPrompt, userMessage, history }) {
+async function callGemini({ provider, systemPrompt, userMessage, history, timeoutMs = 6000, temperature = 1.1 }) {
   const contents = [];
   if (Array.isArray(history)) {
     for (const item of history.slice(-6)) {
@@ -244,12 +244,12 @@ async function callGemini({ provider, systemPrompt, userMessage, history }) {
         const response = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          signal: AbortSignal.timeout(6000),
+          signal: AbortSignal.timeout(timeoutMs),
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents,
             generationConfig: {
-              temperature: 1.1,
+              temperature,
               topP: 0.95,
               maxOutputTokens: 1536,
               responseMimeType: 'application/json'
@@ -295,7 +295,7 @@ async function callGemini({ provider, systemPrompt, userMessage, history }) {
   throw lastErr || new Error('ALL_MODELS_FAILED');
 }
 
-async function callOpenAiCompatible({ provider, systemPrompt, userMessage, history, timeoutMs }) {
+async function callOpenAiCompatible({ provider, systemPrompt, userMessage, history, timeoutMs, temperature = 0.9 }) {
   const isOpenAi = provider.id === 'openai';
   const apiKey = process.env[provider.envKey];
   const baseUrl = isOpenAi
@@ -327,7 +327,7 @@ async function callOpenAiCompatible({ provider, systemPrompt, userMessage, histo
       body: JSON.stringify({
         model,
         messages,
-        temperature: 0.9,
+        temperature,
         max_tokens: 1536,
         response_format: { type: 'json_object' }
       })
@@ -344,7 +344,7 @@ async function callOpenAiCompatible({ provider, systemPrompt, userMessage, histo
   return parseModelJson(rawText);
 }
 
-async function generateResponse({ providerId, systemPrompt, userMessage, history }) {
+async function generateResponse({ providerId, systemPrompt, userMessage, history, timeoutMs, temperature = 0.9 }) {
   const configured = getConfiguredProviders();
   const candidates = providerId === 'auto'
     ? configured
@@ -370,13 +370,21 @@ async function generateResponse({ providerId, systemPrompt, userMessage, history
     }
     try {
       const response = provider.id === 'gemini'
-        ? await callGemini({ provider, systemPrompt, userMessage, history })
+        ? await callGemini({
+          provider,
+          systemPrompt,
+          userMessage,
+          history,
+          timeoutMs: timeoutMs || (providerId === 'auto' ? 6000 : 15000),
+          temperature
+        })
         : await callOpenAiCompatible({
           provider,
           systemPrompt,
           userMessage,
           history,
-          timeoutMs: providerId === 'auto' ? 6000 : 15000
+          timeoutMs: timeoutMs || (providerId === 'auto' ? 6000 : 15000),
+          temperature
         });
       return { data: response, provider: provider.id };
     } catch (err) {
@@ -467,7 +475,9 @@ module.exports = async function handler(req, res) {
       providerId,
       systemPrompt,
       userMessage: isMissionReview ? missionReviewInput : message,
-      history: isMissionReview ? [] : body.history
+      history: isMissionReview ? [] : body.history,
+      timeoutMs: isMissionReview ? (providerId === 'auto' ? 9000 : 25000) : undefined,
+      temperature: isMissionReview ? 0.2 : 0.9
     });
     const aiJson = generated.data;
 
@@ -551,6 +561,10 @@ module.exports = async function handler(req, res) {
     }
     if (err instanceof TypeError) {
       return res.status(503).json({ code: 'NETWORK_ERROR', error: 'AI service connection failed.' });
+    }
+    if (err instanceof SyntaxError) {
+      console.error('AI provider returned invalid JSON:', err.message);
+      return res.status(502).json({ code: 'AI_OUTPUT_INVALID', error: 'The AI returned an unreadable review. Please retry.' });
     }
     return res.status(500).json({
       code: 'AI_SERVER_ERROR',
