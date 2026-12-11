@@ -4355,7 +4355,7 @@ body {
   height: auto;
   max-height: none;
   margin: 0 auto;
-  padding: clamp(62px, 10vh, 112px) 12px 34px;
+  padding: clamp(92px, 13vh, 132px) 12px 34px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -4366,12 +4366,12 @@ body {
   gap: 19px;
 }
 #panel-tutor.chat-started .chat-box > .msg {
-  width: 100%;
+  width: min(100%, 820px);
   min-width: 0;
-  max-width: 100%;
+  max-width: 820px;
   flex: 0 0 auto;
   box-sizing: border-box;
-  margin: 0;
+  margin: 0 auto;
 }
 #panel-tutor.chat-started .chat-box > .msg-user {
   display: flex;
@@ -4461,7 +4461,7 @@ body {
   }
   #panel-tutor.chat-started .chat-box {
     width: min(100%, 820px);
-    padding-top: clamp(54px, 8vh, 90px);
+    padding-top: clamp(74px, 10vh, 110px);
     padding-left: 16px;
     padding-right: 16px;
   }
@@ -4508,4 +4508,23 @@ body {
 @media (max-width: 640px) {
   #panel-tutor:not(.chat-started) { padding-top: 36px; }
   #panel-tutor:not(.chat-started) .chat-input-bar { margin-top: 34px; }
+}
+
+
+/* Keep user and tutor bubbles on the same shared message column. */
+#panel-tutor.chat-started .chat-box > .msg-user {
+  width: min(100%, 820px);
+  max-width: 820px;
+  margin-left: auto;
+  margin-right: auto;
+}
+#panel-tutor.chat-started .chat-box > .msg-ai {
+  width: min(100%, 820px);
+  max-width: 820px;
+  margin-left: auto;
+  margin-right: auto;
+}
+#panel-tutor.chat-started .msg-ai .msg-content {
+  width: 100%;
+  max-width: none;
 }
