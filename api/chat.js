@@ -2,6 +2,7 @@
 // Adaptive AI Tutor "Liam" — Auto-Mood, Anti-Spam Sarcasm, Bilingual EN/ID, V1-V3 & IELTS Grader
 
 const LESSON_SCENARIOS = require("../data/lessons.json").scenarios || [];
+const LESSON_QUIZZES = require("../data/lesson-quizzes.json");
 const rateLimitMap = new Map();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 25;
@@ -35,11 +36,11 @@ function getClientIp(req) {
   return req.socket?.remoteAddress || 'unknown';
 }
 
-function checkRateLimit(ip) {
+function checkRateLimit(ip, { skipCooldown = false } = {}) {
   const now = Date.now();
   const entry = rateLimitMap.get(ip) || { count: 0, windowStart: now, lastReq: 0 };
 
-  if (now - entry.lastReq < MIN_COOLDOWN_MS) {
+  if (!skipCooldown && now - entry.lastReq < MIN_COOLDOWN_MS) {
     return { allowed: false, reason: 'Too fast! Please wait a moment before sending again.' };
   }
 
@@ -149,6 +150,69 @@ Return ONLY valid JSON matching this exact schema (no markdown fences, no extra 
   "current_mood": "${mood}",
   "band_score": number or null (only a number 1.0-9.0 for ielts_writing mode, otherwise null)
 }`;
+}
+
+function buildMissionQuizResponse(body) {
+  const missionId = String(body.mission_id || "");
+  const quiz = LESSON_QUIZZES[missionId];
+  if (!Array.isArray(quiz) || !quiz.length) {
+    return { error: "MISSION_QUIZ_NOT_FOUND", message: "The requested lesson quiz was not found." };
+  }
+
+  const index = Number(body.question_index);
+  if (!Number.isInteger(index) || index < 0 || index >= quiz.length) {
+    return { error: "MISSION_QUIZ_QUESTION_INVALID", message: "The requested quiz question is not available." };
+  }
+
+  const question = quiz[index];
+  const uiLang = body.ui_lang === "id" ? "id" : "en";
+  const action = body.action === "answer" ? "answer" : body.action === "question" ? "question" : "";
+
+  if (action === "question") {
+    return {
+      question_index: index,
+      question_number: index + 1,
+      total_questions: quiz.length,
+      prompt_en: question.prompt_en,
+      prompt_id: question.prompt_id,
+      options: question.options.map((option) => ({
+        id: option.id,
+        text: option.text,
+        translation_id: option.text_id || ""
+      }))
+    };
+  }
+
+  if (action === "answer") {
+    const selected = String(body.selected_option || "").toUpperCase();
+    const selectedOption = question.options.find((option) => option.id === selected);
+    const correctOption = question.options.find((option) => option.id === question.correct_option);
+    if (!selectedOption || !correctOption) {
+      return { error: "MISSION_QUIZ_OPTION_INVALID", message: "Choose one of the available answer options." };
+    }
+    const isCorrect = selected === question.correct_option;
+    return {
+      question_index: index,
+      selected_option: selected,
+      selected_text: selectedOption.text,
+      is_correct: isCorrect,
+      correct_option: correctOption.id,
+      correct_text: correctOption.text,
+      correct_text_id: correctOption.text_id || "",
+      explanation_en: question.explanation_en,
+      explanation_id: question.explanation_id,
+      target_phrase: question.target_phrase,
+      target_phrase_id: question.target_phrase_id,
+      feedback_en: isCorrect
+        ? "That's the best response. " + question.explanation_en
+        : "Not quite. The best answer is " + correctOption.text + " " + question.explanation_en,
+      feedback_id: isCorrect
+        ? "Betul! " + question.explanation_id
+        : "Belum tepat. Jawaban paling sesuai adalah: " + correctOption.text + ". " + question.explanation_id
+    };
+  }
+
+  return { error: "MISSION_QUIZ_ACTION_INVALID", message: "The requested quiz action is not supported." };
 }
 
 function buildMissionReviewInput(body) {
@@ -425,13 +489,18 @@ module.exports = async function handler(req, res) {
   }
 
   const ip = getClientIp(req);
-  const rate = checkRateLimit(ip);
+  let body = {};
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+  } catch {
+    return res.status(400).json({ code: 'INVALID_REQUEST_BODY', error: 'The request body is not valid JSON.' });
+  }
+  const rate = checkRateLimit(ip, { skipCooldown: body.mode === 'mission_quiz' });
   if (!rate.allowed) {
     return res.status(429).json({ code: 'CHAT_RATE_LIMITED', error: 'Chat is temporarily rate limited.' });
   }
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const message = typeof body.message === 'string' ? body.message.trim() : '';
     const mode = typeof body.mode === 'string' ? body.mode : 'tutor';
     const isMissionReview = mode === 'mission_review';
@@ -449,6 +518,14 @@ module.exports = async function handler(req, res) {
     }
     if (message.length > maxLen || (missionReviewInput && missionReviewInput.length > maxLen)) {
       return res.status(400).json({ error: `Message exceeds ${maxLen} character limit.` });
+    }
+
+    if (mode === 'mission_quiz') {
+      const quizResult = buildMissionQuizResponse(body);
+      if (quizResult.error) {
+        return res.status(400).json({ code: quizResult.error, error: quizResult.message });
+      }
+      return res.status(200).json(quizResult);
     }
 
     const isSpam = Boolean(body.is_spam);
