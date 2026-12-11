@@ -1,7 +1,7 @@
 {
-  "name": "bilingual-ai-english-platform",
+  "name": "els-english-learning-students",
   "version": "1.0.0",
-  "description": "100% Free Bilingual AI English & IELTS Learning Platform with Adaptive Tutor Liam",
+  "description": "ELS — English Learning Students, a bilingual AI-powered English and IELTS learning platform.",
   "private": true,
   "scripts": {
     "dev": "node dev-server.js",
