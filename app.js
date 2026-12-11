@@ -837,7 +837,7 @@ async function loadChatSessionsForUser(user) {
 }
 
 async function openChatSession(sessionId) {
-  if (state.chat_request_in_progress) return;
+  if (state.chat_request_in_progress || state.mission_review_in_progress) return;
   const summary = state.chat_sessions.find((item) => item.id === sessionId);
   if (!summary) return;
   const openGeneration = ++state.chat_open_generation;
@@ -1410,6 +1410,7 @@ async function handleChatSubmit(messageText) {
     chatInput.disabled = false;
     quickPills.forEach((pill) => { pill.disabled = false; });
     chatForm.removeAttribute("aria-busy");
+    syncRoleplayBanner();
     if (state.chat_retry_message) chatInput.focus();
   }
 }
@@ -1448,6 +1449,11 @@ function renderLessonsGrid() {
   if (!grid || !overview) return;
   const scenarios = [...state.learning_scenarios].sort((a, b) => Number(a.path_order || 999) - Number(b.path_order || 999));
   const total = scenarios.length;
+  if (!total) {
+    overview.textContent = "";
+    grid.textContent = "";
+    return;
+  }
   const completed = scenarios.filter((sc) => state.learning_progress[sc.id]?.status === "completed").length;
   const totalXp = completed * LESSON_XP_REWARD;
   const level = Math.floor(totalXp / QUEST_LEVEL_XP) + 1;
@@ -1777,21 +1783,29 @@ function syncRoleplayBanner() {
     "MISSION: " + state.roleplay.mission;
   const studentTurns = (state.roleplay.transcript || []).filter((item) => item.role === "student" && item.text);
   if (verifyButton) {
-    verifyButton.disabled = studentTurns.length === 0 || state.mission_review_in_progress;
+    verifyButton.disabled = studentTurns.length === 0 || state.mission_review_in_progress || state.chat_request_in_progress;
     verifyButton.textContent = state.mission_review_in_progress
       ? (state.ui_language === "id" ? "Menilai..." : "Reviewing...")
       : (state.ui_language === "id" ? "Verifikasi Misi" : "Verify Mission");
   }
-  if (exitButton) exitButton.disabled = state.mission_review_in_progress;
+  if (exitButton) exitButton.disabled = state.mission_review_in_progress || state.chat_request_in_progress;
 }
 
 async function verifyRoleplayMission() {
   const roleplay = state.roleplay;
-  if (!roleplay || state.mission_review_in_progress) return;
+  if (!roleplay || state.mission_review_in_progress || state.chat_request_in_progress) return;
   const transcript = (roleplay.transcript || []).filter((item) => item.text);
   if (!transcript.some((item) => item.role === "student")) return;
 
   state.mission_review_in_progress = true;
+  const chatInput = document.getElementById("chat-input");
+  const sendButton = document.getElementById("btn-send-chat");
+  const micButton = document.getElementById("btn-mic-chat");
+  const quickPrompts = document.querySelectorAll(".quick-pill");
+  if (chatInput) chatInput.disabled = true;
+  if (sendButton) sendButton.disabled = true;
+  if (micButton) micButton.disabled = true;
+  quickPrompts.forEach((button) => { button.disabled = true; });
   syncRoleplayBanner();
   const panel = document.getElementById("mission-review-result");
   if (panel) {
@@ -1830,6 +1844,10 @@ async function verifyRoleplayMission() {
     console.warn("Mission review failed:", error);
   } finally {
     state.mission_review_in_progress = false;
+    if (chatInput) chatInput.disabled = false;
+    if (sendButton) sendButton.disabled = false;
+    if (micButton) micButton.disabled = false;
+    quickPrompts.forEach((button) => { button.disabled = false; });
     syncRoleplayBanner();
   }
 }
@@ -1848,6 +1866,7 @@ async function loadLessons() {
 }
 
 function startRoleplay(sc) {
+  if (state.chat_request_in_progress || state.mission_review_in_progress) return;
   const index = state.learning_scenarios.findIndex((item) => item.id === sc.id);
   const unlocked = index <= 0 || state.learning_progress[state.learning_scenarios[index - 1]?.id]?.status === "completed";
   if (!unlocked) return;
@@ -2945,7 +2964,7 @@ document.addEventListener("DOMContentLoaded", () => {
   voiceMenu.addEventListener("click", (e) => {
     const option = e.target.closest("[data-voice-provider]");
     if (!option || option.disabled) return;
-    if (state.chat_request_in_progress) return;
+    if (state.chat_request_in_progress || state.mission_review_in_progress) return;
     const previousTutorId = getTutorProfile().id;
     state.voice_provider = option.dataset.voiceProvider;
     try {
@@ -2982,7 +3001,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Sidebar conversation history
   document.getElementById("btn-new-chat")?.addEventListener("click", () => {
-    if (state.chat_request_in_progress) return;
+    if (state.chat_request_in_progress || state.mission_review_in_progress) return;
     switchTab("tutor");
     createChatSession(getTutorProfile());
     document.getElementById("chat-input")?.focus();
