@@ -90,7 +90,8 @@ const I18N = {
     authCreateAccount: "Belum punya akun? Daftar",
     authHaveAccount: "Sudah punya akun? Masuk",
     authSignOut: "Keluar",
-    authFirebaseMissing: "Firebase belum dikonfigurasi. Isi konfigurasi Firebase Web di app.js, lalu aktifkan Google dan Email/Password di Firebase Console."
+    authFirebaseMissing: "Firebase belum dikonfigurasi. Isi konfigurasi Firebase Web di app.js, lalu aktifkan Google dan Email/Password di Firebase Console.",
+    chatHistoryHeading: "Riwayat chat"
   },
   en: {
     subtitle: "English Learning Students",
@@ -147,7 +148,8 @@ const I18N = {
     authCreateAccount: "New here? Create an account",
     authHaveAccount: "Already have an account? Sign in",
     authSignOut: "Sign out",
-    authFirebaseMissing: "Firebase isn't configured. Add the Firebase web config in app.js, then enable Google and Email/Password sign-in in Firebase Console."
+    authFirebaseMissing: "Firebase isn't configured. Add the Firebase web config in app.js, then enable Google and Email/Password sign-in in Firebase Console.",
+    chatHistoryHeading: "Chat history"
   }
 };
 
@@ -1818,6 +1820,8 @@ function initializeAuthUI() {
   });
 
   renderAuthState();
+  // Show guest/device history immediately; Firebase auth state will replace it when available.
+  loadChatSessionsForUser(null);
   if (firebaseAuth) {
     firebaseAuth.onAuthStateChanged((user) => {
       state.auth_user = user;
@@ -2319,6 +2323,7 @@ function applyLanguage(lang) {
   renderVoiceProviderOptions();
   updateMoodUI(state.active_mood);
   renderAuthState();
+  renderChatHistoryList();
   updateTryoutModelLabel();
   loadLessons();
 }
@@ -2520,12 +2525,15 @@ document.addEventListener("DOMContentLoaded", () => {
   // Sidebar conversation history
   document.getElementById("btn-new-chat")?.addEventListener("click", () => {
     if (state.chat_request_in_progress) return;
+    switchTab("tutor");
     createChatSession(getTutorProfile());
     document.getElementById("chat-input")?.focus();
   });
   document.getElementById("chat-history-list")?.addEventListener("click", (event) => {
     const item = event.target.closest("[data-chat-session-id]");
-    if (item) openChatSession(item.dataset.chatSessionId);
+    if (!item) return;
+    switchTab("tutor");
+    openChatSession(item.dataset.chatSessionId);
   });
 
   // Chat form & quick prompts
