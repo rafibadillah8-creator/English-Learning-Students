@@ -186,8 +186,9 @@ const state = {
   learning_progress_source: "local",
   learning_progress_load_generation: 0,
   mission_review_in_progress: false,
+  mission_quiz_loading: false,
   auto_speak: true,
-  roleplay: null, // { id, title, mission, role, transcript }
+  roleplay: null, // { id, title, mission, role, transcript, quiz_mode, quiz_index, quiz_answers }
   verbs: [],
   verb_filter: "all",
   tryout_token: null,
@@ -649,7 +650,12 @@ function upsertChatSessionSummary(session) {
     ai_provider: session.ai_provider,
     created_at: session.created_at,
     updated_at: session.updated_at,
-    message_count: session.message_count || (session.messages || []).length
+    message_count: session.message_count || (session.messages || []).length,
+    lesson_quiz_mode: Boolean(session.lesson_quiz_mode),
+    lesson_quiz_index: Number(session.lesson_quiz_index || 0),
+    lesson_quiz_answers: Array.isArray(session.lesson_quiz_answers) ? session.lesson_quiz_answers : [],
+    lesson_quiz_complete: Boolean(session.lesson_quiz_complete),
+    lesson_quiz_result: session.lesson_quiz_result || null
   };
   if (!state.auth_user || !db) summary.messages = session.messages || [];
   state.chat_sessions = [summary, ...state.chat_sessions.filter((item) => item.id !== session.id)]
@@ -735,6 +741,7 @@ function createChatSession(profile = getTutorProfile()) {
   state.active_chat_session_id = session.id;
   state.roleplay = null;
   state.mission_review_in_progress = false;
+  state.mission_quiz_loading = false;
   syncRoleplayBanner();
   state.chat_history = [];
   state.chat_retry_message = null;
@@ -760,7 +767,7 @@ function ensureActiveChatSession(profile = getTutorProfile()) {
 function renderStoredChatMessages(session) {
   clearChatMessageView();
   const messages = Array.isArray(session.messages) ? session.messages : [];
-  if (session.lesson_id && session.lesson_starter_prompt) {
+  if (session.lesson_id && session.lesson_starter_prompt && !session.lesson_quiz_mode) {
     appendAiBubble({
       english_reply: session.lesson_starter_prompt,
       indo_translation: "",
@@ -872,19 +879,26 @@ async function openChatSession(sessionId) {
       icon: lesson ? lesson.icon : "🎯",
       starter_prompt: session.lesson_starter_prompt || (lesson ? lesson.starter_prompt : ""),
       transcript: [
-        ...(session.lesson_starter_prompt || lesson?.starter_prompt
-          ? [{ role: "tutor", text: session.lesson_starter_prompt || lesson.starter_prompt }]
+        ...(session.lesson_starter_prompt && !session.lesson_quiz_mode
+          ? [{ role: "tutor", text: session.lesson_starter_prompt }]
           : []),
         ...messages.map((message) => ({
           role: message.role === "user" ? "student" : "tutor",
           text: message.text || message.english_reply || ""
         })).filter((message) => message.text)
-      ]
+      ],
+      quiz_mode: Boolean(session.lesson_quiz_mode),
+      quiz_index: Number(session.lesson_quiz_index || 0),
+      quiz_answers: Array.isArray(session.lesson_quiz_answers) ? session.lesson_quiz_answers : [],
+      quiz_complete: Boolean(session.lesson_quiz_complete),
+      total_questions: 5,
+      last_review: session.lesson_quiz_result || null
     };
   } else {
     state.roleplay = null;
   }
   state.mission_review_in_progress = false;
+  state.mission_quiz_loading = false;
   syncRoleplayBanner();
   state.chat_history = messages
     .filter((message) => message.role === "user" || message.role === "model")
@@ -910,6 +924,12 @@ async function openChatSession(sessionId) {
   renderVoiceProviderOptions();
   renderChatProviderOptions();
   renderStoredChatMessages(session);
+  if (state.roleplay?.quiz_mode && !state.roleplay.quiz_complete) {
+    await loadMissionQuizQuestion(state.roleplay.quiz_index);
+  } else if (state.roleplay?.quiz_mode && state.roleplay.last_review) {
+    const saved = state.learning_progress[state.roleplay.id] || {};
+    renderMissionReviewResult(state.roleplay.last_review, { ...saved, xp_gained: 0 });
+  }
   renderChatHistoryList();
   setChatHistoryStatus("");
   document.getElementById("chat-input")?.focus();
@@ -932,7 +952,12 @@ async function persistChatTurn(session, messages) {
     lesson_title: session.lesson_title || null,
     lesson_mission: session.lesson_mission || null,
     lesson_role: session.lesson_role || null,
-    lesson_starter_prompt: session.lesson_starter_prompt || null
+    lesson_starter_prompt: session.lesson_starter_prompt || null,
+    lesson_quiz_mode: Boolean(session.lesson_quiz_mode),
+    lesson_quiz_index: Number(session.lesson_quiz_index || 0),
+    lesson_quiz_answers: Array.isArray(session.lesson_quiz_answers) ? session.lesson_quiz_answers : [],
+    lesson_quiz_complete: Boolean(session.lesson_quiz_complete),
+    lesson_quiz_result: session.lesson_quiz_result || null
   };
 
   if (collection) {
@@ -1785,8 +1810,20 @@ function syncRoleplayBanner() {
   if (!banner) return;
   const verifyButton = document.getElementById("btn-complete-roleplay");
   const exitButton = document.getElementById("btn-exit-roleplay");
+  const progressLabel = document.getElementById("mission-quiz-progress");
+  const chatForm = document.getElementById("chat-form");
+  const quickPrompts = document.querySelector(".chat-quick-prompts");
+  const quizMode = Boolean(state.roleplay?.quiz_mode);
+
+  if (chatForm) chatForm.hidden = quizMode;
+  if (quickPrompts) quickPrompts.hidden = quizMode;
+
   if (!state.roleplay) {
     banner.hidden = true;
+    if (progressLabel) {
+      progressLabel.hidden = true;
+      progressLabel.textContent = "";
+    }
     const result = document.getElementById("mission-review-result");
     if (result) {
       result.hidden = true;
@@ -1798,14 +1835,26 @@ function syncRoleplayBanner() {
   document.getElementById("roleplay-banner-title").textContent = (state.roleplay.icon || "🎯") + " " + state.roleplay.title;
   document.getElementById("roleplay-banner-mission").textContent =
     (state.ui_language === "id" ? "MISI: " : "MISSION: ") + state.roleplay.mission;
-  const studentTurns = (state.roleplay.transcript || []).filter((item) => item.role === "student" && item.text);
+
+  if (progressLabel) {
+    progressLabel.hidden = !quizMode;
+    if (quizMode) {
+      const total = Number(state.roleplay.total_questions || 5);
+      const answered = state.roleplay.quiz_answers?.length || 0;
+      progressLabel.textContent = state.roleplay.quiz_complete
+        ? (state.ui_language === "id" ? "Percobaan selesai" : "Attempt complete")
+        : (state.ui_language === "id" ? "Pertanyaan " : "Question ") + Math.min(answered + 1, total) + " / " + total;
+    }
+  }
   if (verifyButton) {
+    verifyButton.hidden = quizMode;
+    const studentTurns = (state.roleplay.transcript || []).filter((item) => item.role === "student" && item.text);
     verifyButton.disabled = studentTurns.length === 0 || state.mission_review_in_progress || state.chat_request_in_progress;
     verifyButton.textContent = state.mission_review_in_progress
       ? (state.ui_language === "id" ? "Menilai..." : "Reviewing...")
       : (state.ui_language === "id" ? "Verifikasi Misi" : "Verify Mission");
   }
-  if (exitButton) exitButton.disabled = state.mission_review_in_progress || state.chat_request_in_progress;
+  if (exitButton) exitButton.disabled = state.mission_review_in_progress || state.chat_request_in_progress || state.mission_quiz_loading;
 }
 
 async function verifyRoleplayMission() {
@@ -1873,6 +1922,325 @@ async function verifyRoleplayMission() {
   }
 }
 
+async function requestMissionQuiz(payload) {
+  let response;
+  try {
+    response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  } catch (cause) {
+    const error = new Error("NETWORK_ERROR");
+    error.code = "NETWORK_ERROR";
+    error.cause = cause;
+    throw error;
+  }
+  let data = {};
+  try {
+    data = await response.json();
+  } catch {
+    data = {};
+  }
+  if (!response.ok) {
+    const error = new Error(data.error || "MISSION_QUIZ_FAILED");
+    error.status = response.status;
+    error.code = data.code || "MISSION_QUIZ_FAILED";
+    throw error;
+  }
+  return data;
+}
+
+function appendMissionQuizQuestion(question) {
+  const box = document.getElementById("chat-messages");
+  const profile = getTutorProfileById(state.current_chat_session?.tutor_id || getTutorProfile().id);
+  const row = document.createElement("div");
+  row.className = "msg msg-ai msg-mission-question";
+  row.dataset.questionIndex = String(question.question_index);
+
+  const content = document.createElement("div");
+  content.className = "msg-content mission-question-content";
+  const header = document.createElement("div");
+  header.className = "msg-ai-header";
+  header.textContent = profile.name + " • " + (state.ui_language === "id" ? "PERTANYAAN MISI" : "MISSION QUESTION");
+
+  const meta = document.createElement("div");
+  meta.className = "mission-question-meta";
+  meta.textContent = (state.ui_language === "id" ? "SOAL " : "QUESTION ") + question.question_number + " / " + question.total_questions;
+
+  const prompt = document.createElement("p");
+  prompt.className = "mission-question-prompt";
+  prompt.textContent = question.prompt_en || "";
+
+  const translation = document.createElement("p");
+  translation.className = "mission-question-translation";
+  translation.textContent = question.prompt_id || "";
+
+  const instruction = document.createElement("p");
+  instruction.className = "mission-question-instruction";
+  instruction.textContent = state.ui_language === "id"
+    ? "Pilih jawaban bahasa Inggris yang paling tepat."
+    : "Choose the most natural English response.";
+
+  const choices = document.createElement("div");
+  choices.className = "mission-choice-grid";
+  question.options.forEach((option) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "mission-choice";
+    button.dataset.optionId = option.id;
+    const letter = document.createElement("span");
+    letter.className = "mission-choice-letter";
+    letter.textContent = option.id;
+    const copy = document.createElement("span");
+    copy.className = "mission-choice-copy";
+    const english = document.createElement("span");
+    english.className = "mission-choice-text";
+    english.textContent = option.text;
+    copy.appendChild(english);
+    if (state.ui_language === "id" && option.translation_id) {
+      const idText = document.createElement("span");
+      idText.className = "mission-choice-translation";
+      idText.textContent = option.translation_id;
+      copy.appendChild(idText);
+    }
+    const arrow = document.createElement("span");
+    arrow.className = "mission-choice-arrow";
+    arrow.textContent = "↗";
+    button.append(letter, copy, arrow);
+    button.addEventListener("click", () => selectMissionQuizAnswer(question, option, choices, button));
+    choices.appendChild(button);
+  });
+
+  const status = document.createElement("p");
+  status.className = "mission-quiz-inline-status";
+  status.hidden = true;
+  content.append(header, meta, prompt, translation, instruction, choices, status);
+  row.append(createTutorAvatarElement(profile), content);
+  box.appendChild(row);
+  animateChatMessage(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function appendMissionQuizContinue(questionNumber, totalQuestions) {
+  const box = document.getElementById("chat-messages");
+  const row = document.createElement("div");
+  row.className = "mission-quiz-continue";
+  const label = document.createElement("span");
+  label.textContent = questionNumber >= totalQuestions
+    ? (state.ui_language === "id" ? "Semua pertanyaan sudah dijawab." : "You've answered every question.")
+    : (state.ui_language === "id" ? "Pertanyaan " + questionNumber + " dari " + totalQuestions + " selesai." : "Question " + questionNumber + " of " + totalQuestions + " complete.");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn-primary mission-quiz-next-button";
+  button.textContent = questionNumber >= totalQuestions
+    ? (state.ui_language === "id" ? "Lihat hasil misi" : "View mission results")
+    : (state.ui_language === "id" ? "Pertanyaan berikutnya" : "Next question");
+  button.addEventListener("click", () => {
+    if (questionNumber >= totalQuestions) finishMissionQuiz();
+    else loadMissionQuizQuestion(questionNumber);
+  });
+  row.append(label, button);
+  box.appendChild(row);
+  animateChatMessage(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function loadMissionQuizQuestion(questionIndex) {
+  const roleplay = state.roleplay;
+  if (!roleplay?.quiz_mode || roleplay.quiz_complete || state.mission_quiz_loading) return;
+  state.mission_quiz_loading = true;
+  syncRoleplayBanner();
+  const loading = document.createElement("div");
+  loading.className = "mission-quiz-loading";
+  loading.textContent = state.ui_language === "id" ? "Menyiapkan pertanyaan..." : "Preparing your next question...";
+  document.getElementById("chat-messages")?.appendChild(loading);
+  try {
+    const question = await requestMissionQuiz({
+      mode: "mission_quiz",
+      action: "question",
+      mission_id: roleplay.id,
+      question_index: questionIndex,
+      ui_lang: state.ui_language
+    });
+    if (state.roleplay?.id !== roleplay.id || !state.roleplay.quiz_mode) return;
+    state.roleplay.quiz_index = questionIndex;
+    state.roleplay.total_questions = question.total_questions;
+    state.roleplay.current_question = question;
+    if (state.current_chat_session) {
+      state.current_chat_session.lesson_quiz_index = questionIndex;
+      state.current_chat_session.lesson_quiz_answers = state.roleplay.quiz_answers;
+    }
+    appendMissionQuizQuestion(question);
+    if (state.auto_speak && question.prompt_en) speakText(question.prompt_en, "en-US");
+    syncRoleplayBanner();
+  } catch (error) {
+    const errorRow = document.createElement("div");
+    errorRow.className = "mission-quiz-error";
+    const message = document.createElement("p");
+    message.textContent = state.ui_language === "id"
+      ? "Pertanyaan belum bisa dimuat. Coba lagi."
+      : "The question could not be loaded. Please retry.";
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "btn-secondary btn-sm";
+    retry.textContent = state.ui_language === "id" ? "Coba lagi" : "Retry";
+    retry.addEventListener("click", () => loadMissionQuizQuestion(questionIndex));
+    errorRow.append(message, retry);
+    document.getElementById("chat-messages")?.appendChild(errorRow);
+    console.warn("Mission quiz question failed:", { code: error?.code, status: error?.status, message: error?.message });
+  } finally {
+    loading.remove();
+    state.mission_quiz_loading = false;
+    syncRoleplayBanner();
+  }
+}
+
+async function selectMissionQuizAnswer(question, option, choiceContainer, selectedButton) {
+  const roleplay = state.roleplay;
+  if (!roleplay?.quiz_mode || state.mission_quiz_loading || roleplay.quiz_answers.some((answer) => answer.question_index === question.question_index)) return;
+  state.mission_quiz_loading = true;
+  choiceContainer.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+  selectedButton.classList.add("is-selected");
+  syncRoleplayBanner();
+
+  try {
+    const result = await requestMissionQuiz({
+      mode: "mission_quiz",
+      action: "answer",
+      mission_id: roleplay.id,
+      question_index: question.question_index,
+      selected_option: option.id,
+      ui_lang: state.ui_language
+    });
+    if (state.roleplay?.id !== roleplay.id) return;
+
+    const profile = getTutorProfileById(state.current_chat_session?.tutor_id || getTutorProfile().id);
+    const answer = {
+      question_index: question.question_index,
+      selected_option: option.id,
+      selected_text: option.text,
+      is_correct: result.is_correct,
+      correct_option: result.correct_option,
+      correct_text: result.correct_text,
+      target_phrase: result.target_phrase,
+      target_phrase_id: result.target_phrase_id
+    };
+    roleplay.quiz_answers.push(answer);
+    roleplay.quiz_index = question.question_index + 1;
+    roleplay.current_question = null;
+    roleplay.transcript.push(
+      { role: "student", text: option.text },
+      { role: "tutor", text: result.feedback_en }
+    );
+    selectedButton.classList.add(result.is_correct ? "is-correct" : "is-incorrect");
+    const correctButton = choiceContainer.querySelector('[data-option-id="' + result.correct_option + '"]');
+    if (correctButton) correctButton.classList.add("is-answer");
+
+    appendUserBubble(option.id + ". " + option.text);
+    appendAiBubble({
+      english_reply: result.feedback_en,
+      indo_translation: result.feedback_id,
+      grammar_tip_id: "💡 " + result.target_phrase + " — " + result.target_phrase_id,
+      current_mood: "chill"
+    }, profile);
+
+    const session = state.current_chat_session;
+    if (session) {
+      const now = Date.now();
+      const sequence = session.messages.length;
+      const userMessage = {
+        role: "user", text: option.id + ". " + option.text, sequence,
+        created_at: now, tutor_id: profile.id, tutor_name: profile.name, tutor_avatar: profile.avatar
+      };
+      const assistantMessage = {
+        role: "model", text: result.feedback_en, english_reply: result.feedback_en,
+        indo_translation: result.feedback_id, grammar_tip_id: "💡 " + result.target_phrase + " — " + result.target_phrase_id,
+        sequence: sequence + 1, created_at: now + 1,
+        tutor_id: profile.id, tutor_name: profile.name, tutor_avatar: profile.avatar,
+        mood: "chill", provider: "mission-quiz"
+      };
+      session.messages.push(userMessage, assistantMessage);
+      session.title = session.lesson_title || session.title;
+      session.preview = result.feedback_en.slice(0, 100);
+      session.updated_at = now + 1;
+      session.message_count = session.messages.length;
+      session.lesson_quiz_index = roleplay.quiz_index;
+      session.lesson_quiz_answers = roleplay.quiz_answers;
+      await persistChatTurn(session, [userMessage, assistantMessage]);
+    }
+
+    const correctCount = roleplay.quiz_answers.filter((item) => item.is_correct).length;
+    const progress = document.createElement("p");
+    progress.className = "mission-quiz-answer-progress";
+    progress.textContent = state.ui_language === "id"
+      ? "Skor sementara: " + correctCount + "/" + question.total_questions + " jawaban benar"
+      : "Current score: " + correctCount + "/" + question.total_questions + " correct";
+    document.getElementById("chat-messages")?.appendChild(progress);
+    appendMissionQuizContinue(roleplay.quiz_index, question.total_questions);
+    if (state.auto_speak) speakText(result.feedback_en, "en-US");
+    syncRoleplayBanner();
+  } catch (error) {
+    selectedButton.classList.remove("is-selected");
+    choiceContainer.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+    const status = choiceContainer.parentElement.querySelector(".mission-quiz-inline-status");
+    if (status) {
+      status.hidden = false;
+      status.textContent = state.ui_language === "id"
+        ? "Jawaban belum berhasil diperiksa. Pilih lagi untuk mencoba."
+        : "Your answer could not be checked. Select it again to retry.";
+    }
+    console.warn("Mission quiz answer failed:", { code: error?.code, status: error?.status, message: error?.message });
+  } finally {
+    state.mission_quiz_loading = false;
+    syncRoleplayBanner();
+  }
+}
+
+async function finishMissionQuiz() {
+  const roleplay = state.roleplay;
+  if (!roleplay?.quiz_mode || roleplay.quiz_complete || state.mission_quiz_loading) return;
+  const total = Number(roleplay.total_questions || 5);
+  const correct = roleplay.quiz_answers.filter((answer) => answer.is_correct).length;
+  const score = Math.round((correct / total) * 100);
+  const status = score >= 80 ? "completed" : (score >= 60 ? "almost" : "in_progress");
+  const review = {
+    score,
+    status,
+    feedback: state.ui_language === "id"
+      ? "Kamu menjawab " + correct + " dari " + total + " pertanyaan dengan benar. Setiap pilihan diperiksa berdasarkan konteks dan penggunaan frasa."
+      : "You answered " + correct + " out of " + total + " questions correctly. Every choice was checked against the context and natural phrase usage.",
+    strengths: [state.ui_language === "id" ? correct + "/" + total + " jawaban benar." : correct + "/" + total + " answers correct."],
+    improvements: roleplay.quiz_answers.filter((answer) => !answer.is_correct).slice(0, 3).map((answer) =>
+      answer.target_phrase + " — " + answer.target_phrase_id
+    ),
+    next_step: status === "completed"
+      ? (state.ui_language === "id" ? "Lanjutkan ke chapter berikutnya." : "Continue to the next chapter.")
+      : (state.ui_language === "id" ? "Ulangi misi dan perhatikan frasa yang ditampilkan pada pembahasan." : "Replay the mission and review the phrases shown in the explanations.")
+  };
+  const savedProgress = await recordLessonReview(roleplay.id, review);
+  review.status = savedProgress.status;
+  roleplay.quiz_complete = true;
+  roleplay.last_review = review;
+  if (state.current_chat_session) {
+    state.current_chat_session.lesson_quiz_complete = true;
+    state.current_chat_session.lesson_quiz_result = review;
+    state.current_chat_session.lesson_quiz_index = total;
+    state.current_chat_session.lesson_quiz_answers = roleplay.quiz_answers;
+    await persistChatTurn(state.current_chat_session, []);
+  }
+  renderMissionReviewResult(review, savedProgress);
+  appendAiBubble({
+    english_reply: savedProgress.status === "completed"
+      ? (state.ui_language === "id" ? "Misi selesai! Bagus sekali. Chapter berikutnya sudah terbuka." : "Mission complete! Great work. Your next chapter is now unlocked.")
+      : (state.ui_language === "id" ? "Misi selesai. Lihat pembahasanmu, lalu coba lagi untuk membuka chapter berikutnya." : "Mission finished. Review your feedback, then try again to unlock the next chapter."),
+    indo_translation: review.feedback,
+    grammar_tip_id: "",
+    current_mood: "chill"
+  }, getTutorProfileById(state.current_chat_session?.tutor_id || getTutorProfile().id));
+  syncRoleplayBanner();
+}
+
 async function loadLessons() {
   try {
     const res = await fetch("data/lessons.json", { cache: "no-store" });
@@ -1886,8 +2254,8 @@ async function loadLessons() {
   }
 }
 
-function startRoleplay(sc) {
-  if (state.chat_request_in_progress || state.mission_review_in_progress) return;
+async function startRoleplay(sc) {
+  if (state.chat_request_in_progress || state.mission_review_in_progress || state.mission_quiz_loading) return;
   const orderedScenarios = [...state.learning_scenarios].sort((a, b) => Number(a.path_order || 999) - Number(b.path_order || 999));
   const index = orderedScenarios.findIndex((item) => item.id === sc.id);
   if (index < 0) return;
@@ -1899,11 +2267,18 @@ function startRoleplay(sc) {
   const session = createChatSession(profile);
   const title = state.ui_language === "id" ? sc.title_id : sc.title_en;
   const mission = state.ui_language === "id" ? sc.mission_id : sc.mission_en;
+  session.title = title;
+  session.preview = state.ui_language === "id" ? "Misi pilihan ganda" : "Multiple-choice quest";
   session.lesson_id = sc.id;
   session.lesson_title = title;
   session.lesson_mission = mission;
   session.lesson_role = sc.role_en;
   session.lesson_starter_prompt = sc.starter_prompt;
+  session.lesson_quiz_mode = true;
+  session.lesson_quiz_index = 0;
+  session.lesson_quiz_answers = [];
+  session.lesson_quiz_complete = false;
+  session.lesson_quiz_result = null;
   state.roleplay = {
     id: sc.id,
     title,
@@ -1911,7 +2286,13 @@ function startRoleplay(sc) {
     role: sc.role_en,
     icon: sc.icon,
     starter_prompt: sc.starter_prompt,
-    transcript: [{ role: "tutor", text: sc.starter_prompt }]
+    quiz_mode: true,
+    quiz_index: 0,
+    quiz_answers: [],
+    quiz_complete: false,
+    total_questions: 5,
+    current_question: null,
+    transcript: []
   };
   const resultPanel = document.getElementById("mission-review-result");
   if (resultPanel) {
@@ -1921,16 +2302,11 @@ function startRoleplay(sc) {
   syncRoleplayBanner();
   openGuide("lessons", {
     text: state.ui_language === "id"
-      ? "Mission: " + mission + "\nJawablah dalam bahasa Inggris. Setelah memenuhi objective, tekan Verifikasi Misi untuk mendapatkan penilaian AI."
-      : "Mission: " + mission + "\nAnswer in English. When you have covered the objective, press Verify Mission to get your AI review."
+      ? "Pilih jawaban A, B, C, atau D yang paling alami untuk setiap situasi. Baca pembahasan setelah memilih."
+      : "Choose A, B, C, or D for each situation. Review the explanation after every answer."
   });
-  appendAiBubble({
-    english_reply: sc.starter_prompt,
-    indo_translation: "(" + sc.role_id + "): " + sc.mission_id,
-    grammar_tip_id: (sc.indo_hints && sc.indo_hints[0]) ? "Tips: " + sc.indo_hints[0] : "",
-    current_mood: "chill"
-  }, profile);
-  if (state.auto_speak) speakText(sc.starter_prompt, "en-US");
+  await persistChatTurn(session, []);
+  await loadMissionQuizQuestion(0);
 }
 
 // ---------------------------------------------------------------------------
