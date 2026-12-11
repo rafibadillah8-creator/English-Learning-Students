@@ -126,7 +126,7 @@
   updateExpandState(false);
   if (expandToggle) {
     expandToggle.addEventListener("click", () => {
-      setSidebarExpanded(!shell.classList.contains("sidebar-expanded"));
+      setSidebarExpanded(!sidebarExpanded);
     });
   }
 
