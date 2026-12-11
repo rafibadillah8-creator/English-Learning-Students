@@ -760,6 +760,14 @@ function ensureActiveChatSession(profile = getTutorProfile()) {
 function renderStoredChatMessages(session) {
   clearChatMessageView();
   const messages = Array.isArray(session.messages) ? session.messages : [];
+  if (session.lesson_id && session.lesson_starter_prompt) {
+    appendAiBubble({
+      english_reply: session.lesson_starter_prompt,
+      indo_translation: "",
+      grammar_tip_id: "",
+      current_mood: "chill"
+    }, getTutorProfileById(session.tutor_id), { animate: false, scroll: false });
+  }
   messages.forEach((message) => {
     if (message.role === "user") {
       appendUserBubble(message.text || "", { animate: false, scroll: false });
@@ -791,6 +799,9 @@ async function loadChatSessionsForUser(user) {
   state.current_chat_session = null;
   state.active_chat_session_id = null;
   state.chat_history = [];
+  state.roleplay = null;
+  state.mission_review_in_progress = false;
+  syncRoleplayBanner();
   clearChatMessageView();
   setChatHistoryStatus("");
   renderChatHistoryList();
@@ -1619,8 +1630,14 @@ async function loadLearningProgressForUser(user) {
     const snapshot = await ref.get();
     if (generation !== state.learning_progress_load_generation) return;
     const data = snapshot.exists ? snapshot.data() : {};
-    state.learning_progress = data.lessons && typeof data.lessons === "object" ? data.lessons : {};
+    const localProgress = readLocalLearningProgress(user);
+    state.learning_progress = data.lessons && typeof data.lessons === "object"
+      ? data.lessons
+      : localProgress;
     state.learning_progress_source = "cloud";
+    if (!snapshot.exists && Object.keys(localProgress).length) {
+      await ref.set({ lessons: localProgress, updated_at: Date.now() }, { merge: true });
+    }
     try {
       localStorage.setItem(getLearningProgressStorageKey(user), JSON.stringify(state.learning_progress));
     } catch (error) {
@@ -1659,14 +1676,14 @@ async function saveLearningProgress() {
 
 async function recordLessonReview(lessonId, review) {
   const previous = state.learning_progress[lessonId] || {};
-  const passed = review.score >= 80;
-  const newlyCompleted = passed && previous.status !== "completed";
-  const status = previous.status === "completed" || passed
+  const bestScore = Math.max(Number(previous.best_score) || 0, review.score);
+  const status = previous.status === "completed" || bestScore >= 80
     ? "completed"
-    : (review.score >= 60 ? "almost" : "in_progress");
+    : (bestScore >= 60 ? "almost" : "in_progress");
+  const newlyCompleted = status === "completed" && previous.status !== "completed";
   const updated = {
     status,
-    best_score: Math.max(Number(previous.best_score) || 0, review.score),
+    best_score: bestScore,
     last_score: review.score,
     attempts: (Number(previous.attempts) || 0) + 1,
     completed_at: status === "completed" ? (previous.completed_at || Date.now()) : null,
@@ -1788,9 +1805,7 @@ async function verifyRoleplayMission() {
     const data = await callChatApi({
       mode: "mission_review",
       ui_lang: state.ui_language,
-      mission_title: roleplay.title,
-      mission_objective: roleplay.mission,
-      mission_role: roleplay.role,
+      mission_id: roleplay.id,
       transcript
     }, getTutorProfile().name);
     const score = Math.max(0, Math.min(100, Math.round(Number(data.mission_score) || 0)));
