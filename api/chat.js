@@ -504,10 +504,11 @@ module.exports = async function handler(req, res) {
     const message = typeof body.message === 'string' ? body.message.trim() : '';
     const mode = typeof body.mode === 'string' ? body.mode : 'tutor';
     const isMissionReview = mode === 'mission_review';
+    const isMissionQuiz = mode === 'mission_quiz';
     const maxLen = mode === 'ielts_writing' ? 2500 : (isMissionReview ? 12000 : 600);
     const missionReviewInput = isMissionReview ? buildMissionReviewInput(body) : null;
 
-    if (!message && !isMissionReview) {
+    if (!message && !isMissionReview && !isMissionQuiz) {
       return res.status(400).json({ error: 'Message cannot be empty.' });
     }
     if (isMissionReview && !missionReviewInput) {
