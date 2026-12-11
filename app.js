@@ -1127,6 +1127,8 @@ function renderAuthState() {
   const authModeButton = document.getElementById("btn-auth-mode");
   const passwordInput = document.getElementById("auth-password");
 
+  const accountLabel = accountButton.querySelector(".sidebar-action-label");
+  const setAccountLabel = (value) => { if (accountLabel) accountLabel.textContent = value; };
   const accountName = state.auth_user?.displayName || state.auth_user?.email;
   accountButton.setAttribute(
     "aria-label",
@@ -1138,7 +1140,7 @@ function renderAuthState() {
     ? (state.ui_language === "id" ? "Akun" : "Account")
     : I18N[state.ui_language].authTitle;
   if (!firebaseAuth) {
-    accountButton.textContent = I18N[state.ui_language].authTitle;
+    setAccountLabel(I18N[state.ui_language].authTitle);
     accountStatus.textContent = I18N[state.ui_language].authFirebaseMissing;
     formPanel.hidden = false;
     signedInPanel.hidden = true;
@@ -1153,14 +1155,14 @@ function renderAuthState() {
   authModeButton.disabled = false;
   if (state.auth_user) {
     const name = state.auth_user.displayName || state.auth_user.email || "Account";
-    accountButton.textContent = name.length > 16 ? `${name.slice(0, 15)}…` : name;
+    setAccountLabel(name.length > 16 ? `${name.slice(0, 15)}…` : name);
     accountStatus.textContent = `${state.ui_language === "id" ? "Masuk sebagai" : "Signed in as"} ${name}`;
     formPanel.hidden = true;
     signedInPanel.hidden = false;
     return;
   }
 
-  accountButton.textContent = I18N[state.ui_language].authTitle;
+  setAccountLabel(I18N[state.ui_language].authTitle);
   accountStatus.textContent = state.ui_language === "id"
     ? "Masuk untuk menyimpan satu skor terbaik di leaderboard per akun."
     : "Sign in to keep one best leaderboard score per account.";
@@ -1809,8 +1811,19 @@ const WORKSPACE_META = {
 };
 
 function switchTab(tabId) {
-  document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
-  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tabId}`));
+  const activePanelId = `panel-${tabId}`;
+  document.querySelectorAll(".tab-btn").forEach((button) => {
+    const active = button.dataset.tab === tabId;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+  });
+  document.querySelectorAll(".tab-panel").forEach((panel) => {
+    const active = panel.id === activePanelId;
+    panel.classList.toggle("active", active);
+    panel.hidden = !active;
+    panel.setAttribute("aria-hidden", String(!active));
+    if ("inert" in panel) panel.inert = !active;
+  });
   const meta = WORKSPACE_META[tabId];
   const titleEl = document.getElementById("workspace-title");
   const subEl = document.getElementById("workspace-subtitle");
@@ -1867,6 +1880,9 @@ function closeGuide() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  // Enforce exactly one visible feature panel from the first render.
+  switchTab("tutor");
+
   // Tab switching
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
