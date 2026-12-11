@@ -46,7 +46,7 @@ const I18N = {
     guideV1: "Dipakai untuk fakta umum, kebiasaan (Present Simple), atau setelah 'to' & modal (can, will, must). Contoh: I write every day.",
     guideV2: "Dipakai untuk kejadian yang SUDAH SELESAI di masa lampau dengan waktu jelas (yesterday, last week, in 2020). Contoh: I wrote a book yesterday.",
     guideV3: "Dipakai setelah have/has/had (Present/Past Perfect) dan kalimat pasif (is/was + V3). Contoh: She has written three essays.",
-    verbCheckerTitle: "🔎 Cek Kalimat Past Tense dengan Liam",
+    verbCheckerTitle: "Cek Kalimat Past Tense dengan Liam",
     verbCheckPlaceholder: "Contoh: Yesterday I have go to Jakarta / She writed an email...",
     checkBtn: "Periksa",
     verbSearchPlaceholder: "Cari kata kerja (misal: write, pergi, makan)...",
@@ -70,7 +70,7 @@ const I18N = {
     usernameLabel: "Nama Pemain:",
     startTryoutBtn: "Mulai Ranked Tryout (10 Soal)",
     submitTryoutBtn: "Kirim & Nilai di Server",
-    leaderboardTitle: "🏆 Top 10 Global Leaderboard"
+    leaderboardTitle: "Top 10 Global Leaderboard"
   },
   en: {
     subtitle: "Bilingual AI English & IELTS Learning Platform",
@@ -91,7 +91,7 @@ const I18N = {
     guideV1: "Used for general facts, habits (Present Simple), or after 'to' & modals (can, will, must). Example: I write every day.",
     guideV2: "Used for COMPLETED past actions with a specific past time (yesterday, last week, in 2020). Example: I wrote a book yesterday.",
     guideV3: "Used after have/has/had (Present/Past Perfect) and in passive voice (is/was + V3). Example: She has written three essays.",
-    verbCheckerTitle: "🔎 Check Past Tense Sentence with Liam",
+    verbCheckerTitle: "Check Past Tense Sentence with Liam",
     verbCheckPlaceholder: "e.g. Yesterday I have go to Jakarta / She writed an email...",
     checkBtn: "Check",
     verbSearchPlaceholder: "Search verbs (e.g. write, pergi, makan)...",
@@ -115,7 +115,7 @@ const I18N = {
     usernameLabel: "Player Name:",
     startTryoutBtn: "Start Ranked Tryout (10 Questions)",
     submitTryoutBtn: "Submit & Grade on Server",
-    leaderboardTitle: "🏆 Top 10 Global Leaderboard"
+    leaderboardTitle: "Top 10 Global Leaderboard"
   }
 };
 
@@ -185,15 +185,15 @@ function updateMoodUI(mood) {
   state.active_mood = mood;
   document.body.setAttribute("data-mood", mood);
 
-  const emojiMap = { chill: "😄", angry: "😤", sarcastic: "🙄" };
+  const emojiMap = { chill: "", angry: "", sarcastic: "" };
   const labelMap = {
     chill: state.ui_language === "id" ? "Mode Santai" : "Chill Mode",
     angry: state.ui_language === "id" ? "Mode Galak" : "Angry Examiner",
     sarcastic: state.ui_language === "id" ? "Mode Sarkas" : "Sarcastic Mode"
   };
 
-  document.getElementById("liam-avatar").textContent = emojiMap[mood] || "😄";
-  document.getElementById("mood-emoji").textContent = emojiMap[mood] || "😄";
+  document.getElementById("liam-avatar").textContent = "L";
+  document.getElementById("mood-emoji").textContent = emojiMap[mood] || "";
   document.getElementById("mood-label").textContent = labelMap[mood] || "Chill Mode";
   document.getElementById("mistake-counter").textContent = `${state.mistake_count}/4`;
 }
@@ -349,12 +349,11 @@ function appendAiBubble(data) {
 
   const header = document.createElement("div");
   header.className = "msg-ai-header";
-  const emoji = data.current_mood === "angry" ? "😤" : data.current_mood === "sarcastic" ? "🙄" : "😄";
-  header.textContent = `${emoji} Liam • ${String(data.current_mood || "chill").toUpperCase()}`;
+  header.textContent = `Liam • ${String(data.current_mood || "chill").toUpperCase()}`;
   div.appendChild(header);
 
   const engP = document.createElement("p");
-  engP.textContent = data.english_reply || "";
+  engP.textContent = noEmoji(data.english_reply || "");
   div.appendChild(engP);
 
   // Collapsible Indonesian Translation & Grammar Breakdown
@@ -363,13 +362,13 @@ function appendAiBubble(data) {
   indoBox.hidden = true;
 
   const indoText = document.createElement("p");
-  indoText.textContent = `🇮🇩 ${data.indo_translation || ""}`;
+  indoText.textContent = `ID · ${noEmoji(data.indo_translation || "")}`;
   indoBox.appendChild(indoText);
 
   if (data.grammar_tip_id) {
     const tipP = document.createElement("p");
     tipP.className = "tip-text";
-    tipP.textContent = data.grammar_tip_id;
+    tipP.textContent = noEmoji(data.grammar_tip_id);
     indoBox.appendChild(tipP);
   }
   div.appendChild(indoBox);
@@ -381,7 +380,7 @@ function appendAiBubble(data) {
   const btnTranslate = document.createElement("button");
   btnTranslate.type = "button";
   btnTranslate.className = "mini-btn";
-  btnTranslate.textContent = "🇮🇩 Artikan / Explain in Indo";
+  btnTranslate.textContent = "Artikan / Explain in Indo";
   btnTranslate.addEventListener("click", () => {
     indoBox.hidden = !indoBox.hidden;
   });
@@ -389,13 +388,13 @@ function appendAiBubble(data) {
   const btnSpeakEn = document.createElement("button");
   btnSpeakEn.type = "button";
   btnSpeakEn.className = "mini-btn";
-  btnSpeakEn.textContent = "🔊 Listen (EN)";
+  btnSpeakEn.textContent = "Listen (EN)";
   btnSpeakEn.addEventListener("click", () => speakText(data.english_reply, "en-US"));
 
   const btnSpeakId = document.createElement("button");
   btnSpeakId.type = "button";
   btnSpeakId.className = "mini-btn";
-  btnSpeakId.textContent = "🔊 Dengarkan (ID)";
+  btnSpeakId.textContent = "Dengarkan (ID)";
   btnSpeakId.addEventListener("click", () => {
     indoBox.hidden = false;
     speakText(`${data.indo_translation || ""}. ${data.grammar_tip_id || ""}`, "id-ID");
@@ -475,7 +474,7 @@ async function handleChatSubmit(messageText) {
     appendAiBubble({
       english_reply: `Oops! Connection error: ${err.message}`,
       indo_translation: `Ups! Terjadi kesalahan koneksi: ${err.message}`,
-      grammar_tip_id: "💡 Pastikan GEMINI_API_KEY sudah diatur di Vercel / .env.",
+      grammar_tip_id: "Tips: Pastikan GEMINI_API_KEY sudah diatur di Vercel / .env.",
       current_mood: state.active_mood
     });
   } finally {
@@ -503,7 +502,7 @@ async function loadLessons() {
       top.className = "lesson-top";
       const icon = document.createElement("span");
       icon.className = "lesson-icon";
-      icon.textContent = sc.icon;
+      icon.innerHTML = (window.UI_ICONS && window.UI_ICONS[sc.icon]) || "";
       const lvl = document.createElement("span");
       lvl.className = "level-tag";
       lvl.textContent = sc.level;
@@ -560,7 +559,7 @@ function startRoleplay(sc) {
   appendAiBubble({
     english_reply: sc.starter_prompt,
     indo_translation: `(${sc.role_id}): ${sc.mission_id}`,
-    grammar_tip_id: (sc.indo_hints && sc.indo_hints[0]) ? `💡 ${sc.indo_hints[0]}` : "",
+    grammar_tip_id: (sc.indo_hints && sc.indo_hints[0]) ? `Tips: ${sc.indo_hints[0]}` : "",
     current_mood: "chill"
   });
   if (state.auto_speak) speakText(sc.starter_prompt, "en-US");
@@ -821,8 +820,8 @@ function loadTryoutStats() {
 function updateTryoutStatsUI() {
   const streakEl = document.getElementById("tryout-streak-stat");
   const rpEl = document.getElementById("tryout-rp-stat");
-  if (streakEl) streakEl.textContent = `🔥 ${state.ui_language === "id" ? "Streak" : "Streak"}: ${state.tryout_streak}`;
-  if (rpEl) rpEl.textContent = `⭐ ${state.ui_language === "id" ? "Best RP" : "Best RP"}: ${state.tryout_total_rp}`;
+  if (streakEl) streakEl.textContent = `${state.ui_language === "id" ? "Streak" : "Streak"}: ${state.tryout_streak}`;
+  if (rpEl) rpEl.textContent = `${state.ui_language === "id" ? "Best RP" : "Best RP"}: ${state.tryout_total_rp}`;
 }
 
 function saveTryoutStats() {
@@ -948,7 +947,7 @@ async function startRankedTryout() {
       saveTryoutSession();
       const mins = String(Math.floor(Math.max(0, state.tryout_seconds_left) / 60)).padStart(2, "0");
       const secs = String(Math.max(0, state.tryout_seconds_left) % 60).padStart(2, "0");
-      document.getElementById("tryout-timer").textContent = `⏱️ ${mins}:${secs}`;
+      document.getElementById("tryout-timer").textContent = `${mins}:${secs}`;
       if (state.tryout_seconds_left <= 0) {
         clearInterval(state.tryout_timer_id);
         submitRankedTryout();
@@ -1012,13 +1011,13 @@ async function submitRankedTryout() {
 
     const summary = document.createElement("div");
     summary.className = "prompt-box";
-    summary.textContent = `🎉 Score: ${data.score} RP | Tier: ${data.rank_tier} | Correct: ${data.correct_count}/${data.total} (${data.elapsed_seconds}s)`;
+    summary.textContent = `Score: ${data.score} RP | Tier: ${data.rank_tier} | Correct: ${data.correct_count}/${data.total} (${data.elapsed_seconds}s)`;
     resultsEl.appendChild(summary);
 
     (data.results || []).forEach((r) => {
       const item = document.createElement("div");
       item.className = "tryout-q-card";
-      const status = r.is_correct ? "✅ Correct" : "❌ Incorrect";
+      const status = r.is_correct ? "Correct" : "Incorrect";
       const exp = state.ui_language === "id" ? r.explanation_id : r.explanation_en;
       item.textContent = `Q${r.index + 1}: ${status} — ${exp}`;
       resultsEl.appendChild(item);
@@ -1072,7 +1071,7 @@ function restoreTryoutSession() {
       saveTryoutSession();
       const mins = String(Math.floor(Math.max(0, state.tryout_seconds_left) / 60)).padStart(2, "0");
       const secs = String(Math.max(0, state.tryout_seconds_left) % 60).padStart(2, "0");
-      document.getElementById("tryout-timer").textContent = `⏱️ ${mins}:${secs}`;
+      document.getElementById("tryout-timer").textContent = `${mins}:${secs}`;
       if (state.tryout_seconds_left <= 0) {
         clearInterval(state.tryout_timer_id);
         submitRankedTryout();
@@ -1086,8 +1085,7 @@ function restoreTryoutSession() {
 function applyLanguage(lang) {
   state.ui_language = lang;
   document.documentElement.lang = lang;
-  document.getElementById("lang-flag").textContent = lang === "id" ? "🇮🇩" : "🇬🇧";
-  document.getElementById("lang-code").textContent = lang.toUpperCase();
+    document.getElementById("lang-code").textContent = lang.toUpperCase();
 
   const dict = I18N[lang];
   document.querySelectorAll("[data-i18n]").forEach((el) => {
@@ -1110,28 +1108,28 @@ function switchTab(tabId) {
 
 const SECTION_GUIDES = {
   lessons: {
-    icon: "🎭",
+    icon: "book",
     titleId: "Panduan Lessons & Roleplay",
     titleEn: "Lessons & Roleplay Guide",
     textId: "Pilih satu skenario, baca kosakata dan mission, lalu tekan “Mulai Misi Roleplay”. Kamu akan dipindahkan ke chat Liam untuk memulai percakapan.",
     textEn: "Choose a scenario, review the vocabulary and mission, then press “Start Roleplay Mission”. Liam will guide you in the chat."
   },
   verbs: {
-    icon: "📚",
+    icon: "flask",
     titleId: "Panduan V1-V2-V3 Lab",
     titleEn: "V1-V2-V3 Lab Guide",
     textId: "Gunakan tiga kartu sebagai ringkasan tense, cari kata kerja, lalu cek kalimatmu untuk melihat pembetulan dan penjelasan Liam.",
     textEn: "Use the tense cards as a summary, search for a verb, and submit a sentence to Liam for correction and explanation."
   },
   ielts: {
-    icon: "🎓",
+    icon: "cap",
     titleId: "Panduan IELTS Prep",
     titleEn: "IELTS Prep Guide",
     textId: "Pilih Speaking, Writing, atau Reading. Kerjakan satu latihan, kirim jawabanmu, lalu baca feedback sebelum lanjut.",
     textEn: "Choose Speaking, Writing, or Reading. Complete a task, submit your answer, and review the feedback before moving on."
   },
   tryout: {
-    icon: "🏆",
+    icon: "trophy",
     titleId: "Panduan Ranked Tryout",
     titleEn: "Ranked Tryout Guide",
     textId: "Masukkan nama, kerjakan satu soal pada satu waktu, gunakan Next untuk berpindah, lalu kirim semua jawaban untuk skor dan streak.",
@@ -1142,7 +1140,7 @@ const SECTION_GUIDES = {
 function openGuide(key, options = {}) {
   const guide = SECTION_GUIDES[key];
   if (!guide) return;
-  document.getElementById("guide-modal-icon").textContent = guide.icon;
+  document.getElementById("guide-modal-icon").innerHTML = (window.UI_ICONS && window.UI_ICONS[guide.icon]) || "";
   document.getElementById("guide-modal-title").textContent =
     state.ui_language === "id" ? guide.titleId : guide.titleEn;
   document.getElementById("guide-modal-text").textContent =
@@ -1184,7 +1182,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("autospeak-toggle").addEventListener("click", (e) => {
     state.auto_speak = !state.auto_speak;
     e.currentTarget.classList.toggle("active", state.auto_speak);
-    e.currentTarget.textContent = state.auto_speak ? "🔊" : "🔇";
+    e.currentTarget.innerHTML = state.auto_speak ? UI_ICONS.speaker : UI_ICONS.speakerOff;
+    e.currentTarget.setAttribute("aria-pressed", String(state.auto_speak));
   });
 
   // Mood override buttons
@@ -1263,7 +1262,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mood_override: state.mood_override,
         ui_lang: state.ui_language
       });
-      out.textContent = `${data.english_reply}\n\n🇮🇩 ${data.indo_translation}\n${data.grammar_tip_id}`;
+      out.textContent = `${noEmoji(data.english_reply)}\n\nID · ${noEmoji(data.indo_translation)}\n${noEmoji(data.grammar_tip_id)}`;
       out.style.whiteSpace = "pre-line";
     } catch (err) {
       out.textContent = `Error: ${err.message}`;
@@ -1302,7 +1301,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ielts_part: document.getElementById("ielts-part-select").value,
         ui_lang: state.ui_language
       });
-      out.textContent = `${data.english_reply}\n\n🇮🇩 ${data.indo_translation}\n${data.grammar_tip_id}`;
+      out.textContent = `${noEmoji(data.english_reply)}\n\nID · ${noEmoji(data.indo_translation)}\n${noEmoji(data.grammar_tip_id)}`;
       out.style.whiteSpace = "pre-line";
       if (state.auto_speak) speakText(data.english_reply, "en-US");
     } catch (err) {
@@ -1337,7 +1336,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const feedback = document.createElement("p");
       feedback.style.whiteSpace = "pre-line";
-      feedback.textContent = `${data.english_reply}\n\n🇮🇩 ${data.indo_translation}\n\n${data.grammar_tip_id}`;
+      feedback.textContent = `${noEmoji(data.english_reply)}\n\nID · ${noEmoji(data.indo_translation)}\n\n${noEmoji(data.grammar_tip_id)}`;
       out.appendChild(feedback);
     } catch (err) {
       out.textContent = `Error: ${err.message}`;
@@ -1363,7 +1362,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (ok) score += 1;
 
       const p = document.createElement("p");
-      p.textContent = `Q${idx + 1}: ${ok ? "✅" : "❌"} Your answer: ${userAns} (Correct: ${item.answer}) — ${item.exp}`;
+      p.textContent = `Q${idx + 1} (${ok ? "Correct" : "Incorrect"}) · Your answer: ${userAns} (Correct: ${item.answer}) — ${item.exp}`;
       out.appendChild(p);
     });
 
@@ -1388,7 +1387,7 @@ document.addEventListener("DOMContentLoaded", () => {
   appendAiBubble({
     english_reply: "Hey there! I'm Liam, your bilingual English & IELTS tutor. Say anything in English or Indonesian—let's practice!",
     indo_translation: "Halo! Aku Liam, tutor bahasa Inggris & IELTS bilingual kamu. Ketik apa saja dalam bahasa Inggris atau Indonesia—yuk latihan!",
-    grammar_tip_id: "💡 Tips: Klik 'Artikan / Explain in Indo' di setiap balasan untuk melihat terjemahan & penjelasan grammar.",
+    grammar_tip_id: "Tips: Klik 'Artikan / Explain in Indo' di setiap balasan untuk melihat terjemahan & penjelasan grammar.",
     current_mood: "chill"
   });
 });
