@@ -2081,6 +2081,7 @@ function appendMissionQuizContinue(questionNumber, totalQuestions) {
 async function loadMissionQuizQuestion(questionIndex) {
   const roleplay = state.roleplay;
   if (!roleplay?.quiz_mode || roleplay.quiz_complete || state.mission_quiz_loading) return;
+  document.getElementById("panel-tutor")?.classList.add("chat-started");
   state.mission_quiz_loading = true;
   syncRoleplayBanner();
   const loading = document.createElement("div");
@@ -2180,6 +2181,7 @@ async function selectMissionQuizAnswer(question, option, choiceContainer, select
       inlineStatus.hidden = true;
       inlineStatus.textContent = "";
     }
+    choiceContainer.classList.add("has-result");
 
     const profile = getTutorProfileById(state.current_chat_session?.tutor_id || getTutorProfile().id);
     const answer = {
@@ -2307,6 +2309,7 @@ async function finishMissionQuiz() {
       grammar_tip_id: "",
       current_mood: "chill"
     }, getTutorProfileById(state.current_chat_session?.tutor_id || getTutorProfile().id));
+    document.getElementById("mission-review-result")?.scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (error) {
     const panel = document.getElementById("mission-review-result");
     if (panel) {

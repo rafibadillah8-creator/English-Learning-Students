@@ -5192,7 +5192,8 @@ body {
 }
 .mission-choice-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 5px; padding-top: 1px; }
 .mission-choice-text { color: #e8e2ef; font-size: .76rem; line-height: 1.45; }
-.mission-choice-translation { color: #8d859a; font-size: .65rem; line-height: 1.35; }
+.mission-choice-translation { display: none; color: #8d859a; font-size: .65rem; line-height: 1.35; }
+.mission-choice-grid.has-result .mission-choice-translation { display: block; }
 .mission-choice-arrow { flex: 0 0 auto; align-self: center; color: #776d89; font-size: .8rem; }
 .mission-choice.is-selected { border-color: rgba(180,144,242,.62); background: rgba(132,93,201,.16); }
 .mission-choice.is-correct,
@@ -5273,3 +5274,59 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) { .mission-choice { transition: none !important; } }
+
+@media (max-width: 980px) {
+  .sidebar.is-open .sidebar-nav {
+    max-height: none;
+    opacity: 1;
+    visibility: visible;
+    overflow: visible;
+  }
+
+  body.sidebar-open { overflow: hidden; }
+  .sidebar-toggle {
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+  }
+  .workspace-header { padding: 72px 18px 14px; }
+  .main-content { padding: 12px 18px 30px; }
+  .workspace,
+  .main-content,
+  .tab-panel,
+  .card,
+  .quest-card { min-width: 0; max-width: 100%; }
+}
+
+@media (max-width: 640px) {
+  .workspace-header { padding: 72px 16px 12px; }
+  .main-content { padding: 12px 16px max(24px, env(safe-area-inset-bottom)); }
+  .section-header h2 { font-size: clamp(1.35rem, 6vw, 1.65rem); line-height: 1.25; }
+  .section-header p { font-size: .88rem; line-height: 1.55; }
+
+  .inline-form { flex-wrap: wrap; gap: 8px; }
+  .inline-form input { flex: 1 1 220px; min-width: 0; }
+  .inline-form button[type="submit"] { flex: 1 1 100%; min-height: 44px; }
+
+  .writing-footer,
+  .reading-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .writing-footer button,
+  .reading-header > button { width: 100%; min-height: 44px; }
+  .reading-options { flex-wrap: wrap; gap: 10px 16px; }
+  .tryout-question-nav { flex-wrap: wrap; }
+  .tryout-question-nav button { flex: 1 1 120px; min-height: 44px; }
+  .tryout-opt { align-items: flex-start; min-width: 0; }
+  .tryout-opt span { min-width: 0; overflow-wrap: anywhere; }
+  .table-wrap { max-width: 100%; overscroll-behavior-x: contain; }
+
+  #panel-tutor.chat-started .chat-box {
+    padding-top: max(72px, calc(env(safe-area-inset-top) + 60px));
+    padding-bottom: max(22px, env(safe-area-inset-bottom));
+  }
+  #panel-tutor.chat-started .chat-input-bar {
+    margin-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
