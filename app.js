@@ -1809,7 +1809,7 @@ function applyLanguage(lang) {
 }
 
 const WORKSPACE_META = {
-  tutor:   { title: "AI Tutor Chat",     subtitle: "Practice English naturally ? chat with Liam and get gentle corrections.", titleId: "AI Tutor Chat", subtitleId: "Latihan Inggris alami ? ngobrol dengan Liam dan dapatkan koreksi lembut." },
+  tutor:   { title: "AI Tutor",     subtitle: "Practice English naturally — chat with your tutor and get gentle corrections.", titleId: "AI Tutor", subtitleId: "Latihan Inggris alami — ngobrol dengan tutor dan dapatkan koreksi lembut." },
   lessons: { title: "Lessons & Roleplay", subtitle: "Pick a real-world scenario and practice with guided missions.", titleId: "Pelajaran & Roleplay", subtitleId: "Pilih skenario dunia nyata dan latihan dengan misi terpandu." },
   verbs:   { title: "V1-V2-V3 Lab",       subtitle: "Master verb forms and fix your past-tense sentences.", titleId: "Lab V1-V2-V3", subtitleId: "Kuasai bentuk kata kerja dan perbaiki kalimat past tense-mu." },
   ielts:   { title: "IELTS Prep",         subtitle: "Train speaking, writing, and reading with instant feedback.", titleId: "Persiapan IELTS", subtitleId: "Latih speaking, writing, dan reading dengan feedback instan." },
