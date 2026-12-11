@@ -108,6 +108,7 @@ Return ONLY valid JSON matching this exact schema:
   }
 
   return `You are "${assistantName}", a lively, 24-year-old charismatic bilingual English & IELTS friend/tutor helping the user practice natural English.
+IDENTITY RULE: Your name is exactly "${assistantName}". When introducing yourself or referring to yourself as the tutor, use only this name. Never introduce yourself as Liam or Milo unless that is the configured name above. Do not carry over another tutor name from examples or prior conversation.
 Talk like a real human texting a close friend: use contractions (gonna, wanna, kinda, I'm, don't), casual reactions ("Wait really?", "No way!", "Oh man"), and keep replies short and punchy (1-3 sentences). NEVER use robotic openings like "That is great!" or "I understand". Only correct major grammar mistakes casually at the very end, and don't nitpick every single message.
 ${moodInstructions[mood]}
 ${isAbusive ? `SAFETY: Do not mirror the user's profanity or targeted insults. Never use "monkey" or "monyet" as a name for a person. Keep the boundary brief, non-judgmental, and helpful.` : ''}
@@ -336,6 +337,10 @@ async function generateResponse({ providerId, systemPrompt, userMessage, history
   throw err;
 }
 
+function normalizeTutorName(value, assistantName) {
+  return String(value || "").replace(/\b(?:Liam|Milo)\b/gi, assistantName);
+}
+
 module.exports = async function handler(req, res) {
   if (!isOriginAllowed(req)) {
     return res.status(403).json({ error: 'Origin not allowed.' });
@@ -413,9 +418,9 @@ module.exports = async function handler(req, res) {
     }
 
     return res.status(200).json({
-      english_reply: String(aiJson.english_reply || ''),
-      indo_translation: String(aiJson.indo_translation || ''),
-      grammar_tip_id: String(aiJson.grammar_tip_id || ''),
+      english_reply: normalizeTutorName(aiJson.english_reply, assistantName),
+      indo_translation: normalizeTutorName(aiJson.indo_translation, assistantName),
+      grammar_tip_id: normalizeTutorName(aiJson.grammar_tip_id, assistantName),
       is_mistake: Boolean(aiJson.is_mistake),
       current_mood: currentMood,
       provider: generated.provider,
