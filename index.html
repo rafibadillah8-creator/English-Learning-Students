@@ -32,6 +32,13 @@
           <p class="subtitle" data-i18n="subtitle">English Learning Studio</p>
         </div>
       </div>
+      <button type="button" class="sidebar-expand-toggle" id="sidebar-expand-toggle"
+        aria-expanded="false" aria-controls="tab-nav" aria-label="Expand sidebar" title="Expand sidebar">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.65"/><circle cx="12" cy="12" r="1.65"/><circle cx="19" cy="12" r="1.65"/>
+        </svg>
+        <span class="sidebar-expand-label">Expand navigation</span>
+      </button>
 
       <p class="sidebar-section-label">Learn</p>
       <nav class="tab-nav sidebar-nav" id="tab-nav" role="tablist" aria-label="Navigasi utama">
@@ -66,7 +73,10 @@
           <span id="mood-label">Friendly</span>
         </div>
         <div class="sidebar-actions">
-          <button type="button" class="btn-secondary btn-sm sidebar-account" id="btn-account">Sign in</button>
+          <button type="button" class="btn-secondary btn-sm sidebar-account" id="btn-account" title="Account">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="sidebar-action-label">Sign in</span>
+          </button>
           <button class="lang-toggle" id="lang-toggle" title="Switch UI Language">
             <span id="lang-flag" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
             <span id="lang-code">ID</span>
@@ -90,7 +100,7 @@
       </header>
       <main class="main-content">
       <!-- TAB 1: AI TUTOR LIAM -->
-      <section class="tab-panel active" id="panel-tutor">
+      <section class="tab-panel active" id="panel-tutor" aria-hidden="false">
         <div class="tutor-welcome">
           <div class="welcome-orb" aria-hidden="true">✦</div>
           <p class="welcome-kicker">WELCOME TO LIAM AI</p>
@@ -148,7 +158,7 @@
       </section>
 
       <!-- TAB 2: LESSONS & ROLEPLAY -->
-      <section class="tab-panel" id="panel-lessons">
+      <section class="tab-panel" id="panel-lessons" hidden aria-hidden="true">
         <div class="section-header">
           <h2 data-i18n="lessonsTitle">Pelajaran & Simulasi Percakapan AI</h2>
           <p data-i18n="lessonsDesc">Pilih skenario dunia nyata, pelajari kosakata & petunjuk Bahasa Indonesia, lalu mulai misi roleplay bersama Liam.</p>
@@ -157,7 +167,7 @@
       </section>
 
       <!-- TAB 3: V1-V2-V3 & PAST TENSE LAB -->
-      <section class="tab-panel" id="panel-verbs">
+      <section class="tab-panel" id="panel-verbs" hidden aria-hidden="true">
         <div class="section-header">
           <h2 data-i18n="verbsTitle">Lab Kata Kerja V1 – V2 – V3 & Past Tense</h2>
           <p data-i18n="verbsDesc">Pahami kapan memakai Base (V1), Past Simple (V2), dan Past Participle (V3) serta uji kalimatmu langsung.</p>
@@ -216,7 +226,7 @@
       </section>
 
       <!-- TAB 4: IELTS PREP ZONE -->
-      <section class="tab-panel" id="panel-ielts">
+      <section class="tab-panel" id="panel-ielts" hidden aria-hidden="true">
         <div class="section-header">
           <h2 data-i18n="ieltsTitle">Zona Persiapan IELTS</h2>
           <p data-i18n="ieltsDesc">Latih Speaking Simulator, Writing Grader (Band 1.0–9.0), dan Reading Mini-Drills.</p>
@@ -287,7 +297,7 @@
       </section>
 
       <!-- TAB 5: RANKED TRYOUT & LEADERBOARD -->
-      <section class="tab-panel" id="panel-tryout">
+      <section class="tab-panel" id="panel-tryout" hidden aria-hidden="true">
         <div class="tryout-layout">
           <!-- Left: Ranked Tryout Arena -->
           <div class="card tryout-arena">
