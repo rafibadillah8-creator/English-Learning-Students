@@ -1020,6 +1020,18 @@ async function persistChatTurn(session, messages) {
   writeLocalChatSession(session);
 }
 
+function queueChatPersistence(session, messages = []) {
+  if (!session) return Promise.resolve();
+  const previous = session._persistenceQueue || Promise.resolve();
+  const next = previous
+    .catch(() => undefined)
+    .then(() => persistChatTurn(session, messages));
+  session._persistenceQueue = next.catch((error) => {
+    console.warn("Queued chat persistence failed:", error?.message || String(error));
+  });
+  return session._persistenceQueue;
+}
+
 async function saveChatTurn(userText, response, profile) {
   const session = ensureActiveChatSession(profile);
   const now = Date.now();
@@ -1971,6 +1983,7 @@ async function requestMissionQuiz(payload) {
 }
 
 function appendMissionQuizQuestion(question) {
+  document.getElementById("panel-tutor")?.classList.add("chat-started");
   const box = document.getElementById("chat-messages");
   const profile = getTutorProfileById(state.current_chat_session?.tutor_id || getTutorProfile().id);
   const row = document.createElement("div");
@@ -2116,7 +2129,7 @@ async function loadMissionQuizQuestion(questionIndex) {
         session.lesson_quiz_answers = state.roleplay.quiz_answers;
         session.updated_at = now;
         session.message_count = session.messages.length;
-        await persistChatTurn(session, [quizPrompt]);
+        void queueChatPersistence(session, [quizPrompt]);
       }
     }
     appendMissionQuizQuestion(question);
@@ -2220,7 +2233,7 @@ async function selectMissionQuizAnswer(question, option, choiceContainer, select
       session.message_count = session.messages.length;
       session.lesson_quiz_index = roleplay.quiz_index;
       session.lesson_quiz_answers = roleplay.quiz_answers;
-      await persistChatTurn(session, [userMessage, assistantMessage]);
+      void queueChatPersistence(session, [userMessage, assistantMessage]);
     }
 
     const correctCount = roleplay.quiz_answers.filter((item) => item.is_correct).length;
@@ -2283,7 +2296,7 @@ async function finishMissionQuiz() {
       state.current_chat_session.lesson_quiz_result = review;
       state.current_chat_session.lesson_quiz_index = total;
       state.current_chat_session.lesson_quiz_answers = roleplay.quiz_answers;
-      await persistChatTurn(state.current_chat_session, []);
+      void queueChatPersistence(state.current_chat_session, []);
     }
     renderMissionReviewResult(review, savedProgress);
     appendAiBubble({
@@ -2373,7 +2386,7 @@ async function startRoleplay(sc) {
       ? "Pilih jawaban A, B, C, atau D yang paling alami untuk setiap situasi. Baca pembahasan setelah memilih."
       : "Choose A, B, C, or D for each situation. Review the explanation after every answer."
   });
-  await persistChatTurn(session, []);
+  void queueChatPersistence(session, []);
   await loadMissionQuizQuestion(0);
 }
 
