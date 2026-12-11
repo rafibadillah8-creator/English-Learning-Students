@@ -5,7 +5,7 @@
 // 1. FIREBASE WEB CONFIG
 // ---------------------------------------------------------------------------
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCgpEnHj7Qj0JJIELdzwoNyDLUXvPuwGU",
+  apiKey: "AIzaSyCgpEnHj7QjoUJJIELdzwoNyDLUXvPuwgU",
   authDomain: "english-learning-student-a48f0.firebaseapp.com",
   projectId: "english-learning-student-a48f0",
   storageBucket: "english-learning-student-a48f0.firebasestorage.app",
