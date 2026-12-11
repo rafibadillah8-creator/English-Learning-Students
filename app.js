@@ -1867,8 +1867,10 @@ async function loadLessons() {
 
 function startRoleplay(sc) {
   if (state.chat_request_in_progress || state.mission_review_in_progress) return;
-  const index = state.learning_scenarios.findIndex((item) => item.id === sc.id);
-  const unlocked = index <= 0 || state.learning_progress[state.learning_scenarios[index - 1]?.id]?.status === "completed";
+  const orderedScenarios = [...state.learning_scenarios].sort((a, b) => Number(a.path_order || 999) - Number(b.path_order || 999));
+  const index = orderedScenarios.findIndex((item) => item.id === sc.id);
+  if (index < 0) return;
+  const unlocked = index === 0 || state.learning_progress[orderedScenarios[index - 1]?.id]?.status === "completed";
   if (!unlocked) return;
 
   switchTab("tutor");
