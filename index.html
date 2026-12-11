@@ -118,15 +118,19 @@
           <h2>How can I assist you?</h2>
           <p class="welcome-description">Your English learning space. Ask questions, practice conversations, and build confidence.</p>
         </div>
-        <div class="chat-banner" id="roleplay-banner" hidden>
-          <div>
-            <strong id="roleplay-banner-title">Roleplay Active</strong>
-            <p id="roleplay-banner-mission"></p>
+        <div class="chat-banner roleplay-banner" id="roleplay-banner" hidden>
+          <div class="roleplay-banner-top">
+            <div class="roleplay-banner-copy">
+              <span class="quest-eyebrow">ACTIVE QUEST</span>
+              <strong id="roleplay-banner-title">Roleplay Active</strong>
+              <p id="roleplay-banner-mission"></p>
+            </div>
+            <div class="banner-actions">
+              <button class="btn-primary btn-sm" id="btn-complete-roleplay" type="button" disabled>Verify Mission</button>
+              <button class="btn-secondary btn-sm" id="btn-exit-roleplay" type="button">Exit</button>
+            </div>
           </div>
-          <div class="banner-actions">
-            <button class="btn-primary btn-sm" id="btn-complete-roleplay" data-i18n="completeRoleplay">✅ Selesaikan Misi</button>
-            <button class="btn-secondary btn-sm" id="btn-exit-roleplay" data-i18n="exitRoleplay">Keluar</button>
-          </div>
+          <div class="mission-review-result" id="mission-review-result" role="status" aria-live="polite" hidden></div>
         </div>
 
         <div class="chat-box" id="chat-messages" aria-live="polite"></div>
@@ -174,7 +178,8 @@
           <h2 data-i18n="lessonsTitle">Pelajaran & Simulasi Percakapan AI</h2>
           <p data-i18n="lessonsDesc">Pilih skenario dunia nyata, pelajari kosakata & petunjuk Bahasa Indonesia, lalu mulai misi roleplay bersama Liam.</p>
         </div>
-        <div class="cards-grid" id="lessons-grid"></div>
+        <section class="quest-overview" id="quest-overview" aria-label="English learning progress"></section>
+        <div class="cards-grid quest-cards-grid" id="lessons-grid"></div>
       </section>
 
       <!-- TAB 3: V1-V2-V3 & PAST TENSE LAB -->

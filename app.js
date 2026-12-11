@@ -181,8 +181,13 @@ const state = {
   chat_sessions_unsubscribe: null,
   chat_sessions_watch_generation: 0,
   chat_open_generation: 0,
+  learning_scenarios: [],
+  learning_progress: {},
+  learning_progress_source: "local",
+  learning_progress_load_generation: 0,
+  mission_review_in_progress: false,
   auto_speak: true,
-  roleplay: null, // { id, title, mission, role }
+  roleplay: null, // { id, title, mission, role, transcript }
   verbs: [],
   verb_filter: "all",
   tryout_token: null,
@@ -728,6 +733,9 @@ function createChatSession(profile = getTutorProfile()) {
   };
   state.current_chat_session = session;
   state.active_chat_session_id = session.id;
+  state.roleplay = null;
+  state.mission_review_in_progress = false;
+  syncRoleplayBanner();
   state.chat_history = [];
   state.chat_retry_message = null;
   state.recent_messages = [];
@@ -843,6 +851,30 @@ async function openChatSession(sessionId) {
   const session = { ...summary, messages };
   state.current_chat_session = session;
   state.active_chat_session_id = session.id;
+  if (session.lesson_id) {
+    const lesson = state.learning_scenarios.find((item) => item.id === session.lesson_id);
+    state.roleplay = {
+      id: session.lesson_id,
+      title: session.lesson_title || (lesson ? (state.ui_language === "id" ? lesson.title_id : lesson.title_en) : "Roleplay mission"),
+      mission: session.lesson_mission || (lesson ? (state.ui_language === "id" ? lesson.mission_id : lesson.mission_en) : ""),
+      role: session.lesson_role || (lesson ? lesson.role_en : ""),
+      icon: lesson ? lesson.icon : "🎯",
+      starter_prompt: session.lesson_starter_prompt || (lesson ? lesson.starter_prompt : ""),
+      transcript: [
+        ...(session.lesson_starter_prompt || lesson?.starter_prompt
+          ? [{ role: "tutor", text: session.lesson_starter_prompt || lesson.starter_prompt }]
+          : []),
+        ...messages.map((message) => ({
+          role: message.role === "user" ? "student" : "tutor",
+          text: message.text || message.english_reply || ""
+        })).filter((message) => message.text)
+      ]
+    };
+  } else {
+    state.roleplay = null;
+  }
+  state.mission_review_in_progress = false;
+  syncRoleplayBanner();
   state.chat_history = messages
     .filter((message) => message.role === "user" || message.role === "model")
     .map((message) => ({ role: message.role, text: message.text || message.english_reply || "" }));
@@ -884,7 +916,12 @@ async function persistChatTurn(session, messages) {
     ai_provider: session.ai_provider,
     created_at: session.created_at,
     updated_at: session.updated_at,
-    message_count: session.message_count
+    message_count: session.message_count,
+    lesson_id: session.lesson_id || null,
+    lesson_title: session.lesson_title || null,
+    lesson_mission: session.lesson_mission || null,
+    lesson_role: session.lesson_role || null,
+    lesson_starter_prompt: session.lesson_starter_prompt || null
   };
 
   if (collection) {
@@ -1288,6 +1325,7 @@ async function handleChatSubmit(messageText) {
   state.chat_request_in_progress = true;
   const profile = { ...getTutorProfile() };
   ensureActiveChatSession(profile);
+  const activeRoleplayId = state.roleplay?.id || null;
   const isSpam = checkIsSpam(trimmed);
   const isRetry = state.chat_retry_message === trimmed;
   if (isRetry) document.querySelectorAll("#chat-messages .msg-error").forEach((notice) => notice.remove());
@@ -1339,6 +1377,13 @@ async function handleChatSubmit(messageText) {
     updateMoodUI(data.current_mood || state.active_mood);
     appendAiBubble(data, profile);
     await saveChatTurn(trimmed, data, profile);
+    if (activeRoleplayId && state.roleplay?.id === activeRoleplayId) {
+      state.roleplay.transcript.push(
+        { role: "student", text: trimmed },
+        { role: "tutor", text: data.english_reply || "" }
+      );
+      syncRoleplayBanner();
+    }
 
     if (state.auto_speak && data.english_reply) {
       speakText(data.english_reply, "en-US");
@@ -1361,82 +1406,473 @@ async function handleChatSubmit(messageText) {
 // ---------------------------------------------------------------------------
 // 8. LESSONS & ROLEPLAY LOADER
 // ---------------------------------------------------------------------------
-async function loadLessons() {
-  const grid = document.getElementById("lessons-grid");
-  grid.textContent = "";
+const LESSON_XP_REWARD = 100;
+const QUEST_LEVEL_XP = 200;
+const LEARNING_PROGRESS_DOC = "roleplay-track";
+
+function getLearningProgressRef(user = state.auth_user) {
+  if (!db || !user) return null;
+  return db.collection("users").doc(user.uid).collection("learningProgress").doc(LEARNING_PROGRESS_DOC);
+}
+
+function getLearningProgressStorageKey(user = state.auth_user) {
+  return user
+    ? "els_learning_progress_user_" + user.uid + "_v1"
+    : "els_learning_progress_guest_v1";
+}
+
+function readLocalLearningProgress(user = state.auth_user) {
   try {
-    const res = await fetch("data/lessons.json");
-    const json = await res.json();
-    const scenarios = json.scenarios || [];
+    const raw = JSON.parse(localStorage.getItem(getLearningProgressStorageKey(user)) || "{}");
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  } catch (error) {
+    console.warn("Could not read learning progress:", error.message);
+    return {};
+  }
+}
 
-    scenarios.forEach((sc) => {
-      const card = document.createElement("div");
-      card.className = "lesson-card";
+function renderLessonsGrid() {
+  const grid = document.getElementById("lessons-grid");
+  const overview = document.getElementById("quest-overview");
+  if (!grid || !overview) return;
+  const scenarios = [...state.learning_scenarios].sort((a, b) => Number(a.path_order || 999) - Number(b.path_order || 999));
+  const total = scenarios.length;
+  const completed = scenarios.filter((sc) => state.learning_progress[sc.id]?.status === "completed").length;
+  const totalXp = completed * LESSON_XP_REWARD;
+  const level = Math.floor(totalXp / QUEST_LEVEL_XP) + 1;
+  const levelXp = totalXp % QUEST_LEVEL_XP;
+  const overallProgress = total
+    ? Math.round(scenarios.reduce((sum, sc) => {
+      const record = state.learning_progress[sc.id] || {};
+      return sum + (record.status === "completed" ? 100 : Math.min(99, Number(record.best_score) || 0));
+    }, 0) / total)
+    : 0;
+  const isId = state.ui_language === "id";
 
-      const top = document.createElement("div");
-      top.className = "lesson-top";
-      const icon = document.createElement("span");
-      icon.className = "lesson-icon";
-      icon.innerHTML = (window.UI_ICONS && window.UI_ICONS[sc.icon]) || "";
-      const lvl = document.createElement("span");
-      lvl.className = "level-tag";
-      lvl.textContent = sc.level;
-      top.append(icon, lvl);
+  overview.textContent = "";
+  const overviewTop = document.createElement("div");
+  overviewTop.className = "quest-overview-top";
+  const overviewCopy = document.createElement("div");
+  overviewCopy.className = "quest-overview-copy";
+  const eyebrow = document.createElement("span");
+  eyebrow.className = "quest-eyebrow";
+  eyebrow.textContent = "LEARNING CAMPAIGN";
+  const heading = document.createElement("h3");
+  heading.textContent = "English Learning Journey";
+  const description = document.createElement("p");
+  description.textContent = isId
+    ? "Selesaikan misi satu per satu, kumpulkan XP, dan buka chapter berikutnya."
+    : "Complete missions, collect XP, and unlock the next chapter.";
+  overviewCopy.append(eyebrow, heading, description);
+  const levelCard = document.createElement("div");
+  levelCard.className = "quest-level-card";
+  const levelLabel = document.createElement("span");
+  levelLabel.textContent = "PLAYER LEVEL";
+  const levelValue = document.createElement("strong");
+  levelValue.textContent = "LVL " + level;
+  const xpValue = document.createElement("span");
+  xpValue.textContent = totalXp + " XP";
+  levelCard.append(levelLabel, levelValue, xpValue);
+  overviewTop.append(overviewCopy, levelCard);
 
-      const title = document.createElement("h3");
-      title.textContent = state.ui_language === "id" ? sc.title_id : sc.title_en;
+  const overviewBottom = document.createElement("div");
+  overviewBottom.className = "quest-overview-bottom";
+  const progressCopy = document.createElement("div");
+  progressCopy.className = "quest-progress-copy";
+  const progressLabel = document.createElement("strong");
+  progressLabel.textContent = isId ? "Progress perjalanan" : "Campaign progress";
+  const progressValue = document.createElement("span");
+  progressValue.textContent = completed + "/" + total + " " + (isId ? "misi selesai" : "missions completed");
+  progressCopy.append(progressLabel, progressValue);
+  const progressTrack = document.createElement("div");
+  progressTrack.className = "quest-progress-track";
+  const progressFill = document.createElement("span");
+  progressFill.style.width = overallProgress + "%";
+  progressTrack.appendChild(progressFill);
+  const progressMeta = document.createElement("div");
+  progressMeta.className = "quest-progress-meta";
+  const progressPercentage = document.createElement("span");
+  progressPercentage.textContent = overallProgress + "%";
+  const nextLevel = document.createElement("span");
+  nextLevel.textContent = levelXp + "/" + QUEST_LEVEL_XP + " XP " + (isId ? "menuju level berikutnya" : "to next level");
+  progressMeta.append(progressPercentage, nextLevel);
+  overviewBottom.append(progressCopy, progressTrack, progressMeta);
+  const syncStatus = document.createElement("p");
+  syncStatus.className = "quest-sync-status";
+  syncStatus.textContent = state.learning_progress_source === "cloud"
+    ? (isId ? "Progress tersinkron ke akun Firebase." : "Progress synced to your Firebase account.")
+    : (isId ? "Progress tersimpan di browser ini. Masuk untuk sinkronisasi akun." : "Progress is saved in this browser. Sign in to sync across devices.");
+  overview.append(overviewTop, overviewBottom, syncStatus);
 
-      const desc = document.createElement("p");
-      desc.style.fontSize = "0.86rem";
-      desc.style.color = "var(--text-muted)";
-      desc.textContent = state.ui_language === "id" ? sc.desc_id : sc.desc_en;
+  grid.textContent = "";
+  scenarios.forEach((sc, index) => {
+    const record = state.learning_progress[sc.id] || {};
+    const isCompleted = record.status === "completed";
+    const isUnlocked = index === 0 || state.learning_progress[scenarios[index - 1].id]?.status === "completed";
+    const score = isCompleted ? 100 : Math.max(0, Math.min(99, Number(record.best_score) || 0));
+    const statusKey = isCompleted ? "completed" : (record.status === "almost" ? "almost" : (isUnlocked ? (record.attempts ? "in-progress" : "available") : "locked"));
+    const card = document.createElement("article");
+    card.className = "lesson-card quest-card quest-" + statusKey;
 
-      const vocabUl = document.createElement("ul");
-      vocabUl.className = "vocab-list";
-      (sc.vocabulary || []).slice(0, 3).forEach((v) => {
-        const li = document.createElement("li");
-        const strong = document.createElement("strong");
-        strong.textContent = v.word;
-        li.append(strong, document.createTextNode(` — ${v.meaning_id}`));
-        vocabUl.appendChild(li);
-      });
+    const top = document.createElement("div");
+    top.className = "lesson-top quest-card-top";
+    const icon = document.createElement("span");
+    icon.className = "lesson-icon quest-card-icon";
+    icon.textContent = sc.icon || "🎯";
+    icon.setAttribute("aria-hidden", "true");
+    const tags = document.createElement("div");
+    tags.className = "quest-card-tags";
+    const levelTag = document.createElement("span");
+    levelTag.className = "level-tag";
+    levelTag.textContent = sc.level;
+    const statusTag = document.createElement("span");
+    statusTag.className = "quest-status-tag " + statusKey;
+    statusTag.textContent = isCompleted
+      ? (isId ? "SELESAI" : "COMPLETED")
+      : statusKey === "almost"
+        ? (isId ? "HAMPIR" : "ALMOST")
+        : statusKey === "in-progress"
+          ? (isId ? "LANJUTKAN" : "IN PROGRESS")
+          : statusKey === "locked"
+            ? (isId ? "TERKUNCI" : "LOCKED")
+            : (isId ? "TERBUKA" : "AVAILABLE");
+    tags.append(levelTag, statusTag);
+    top.append(icon, tags);
 
-      const btn = document.createElement("button");
-      btn.className = "btn-primary";
-      btn.textContent = state.ui_language === "id" ? "Mulai Misi Roleplay" : "Start Roleplay Mission";
-      btn.addEventListener("click", () => startRoleplay(sc));
+    const stage = document.createElement("span");
+    stage.className = "quest-stage";
+    stage.textContent = "CHAPTER " + String(index + 1).padStart(2, "0");
+    const title = document.createElement("h3");
+    title.textContent = isId ? sc.title_id : sc.title_en;
+    const desc = document.createElement("p");
+    desc.className = "quest-description";
+    desc.textContent = isId ? sc.desc_id : sc.desc_en;
+    const missionLabel = document.createElement("span");
+    missionLabel.className = "quest-mission-label";
+    missionLabel.textContent = "MISSION OBJECTIVE";
+    const mission = document.createElement("p");
+    mission.className = "quest-mission";
+    mission.textContent = isId ? sc.mission_id : sc.mission_en;
 
-      card.append(top, title, desc, vocabUl, btn);
-      grid.appendChild(card);
+    const vocabUl = document.createElement("ul");
+    vocabUl.className = "vocab-list";
+    (sc.vocabulary || []).slice(0, 3).forEach((v) => {
+      const li = document.createElement("li");
+      const strong = document.createElement("strong");
+      strong.textContent = v.word;
+      li.append(strong, document.createTextNode(" — " + v.meaning_id));
+      vocabUl.appendChild(li);
     });
+
+    const progressHeader = document.createElement("div");
+    progressHeader.className = "quest-card-progress-header";
+    const progressTitle = document.createElement("span");
+    progressTitle.textContent = isId ? "Progress misi" : "Mission progress";
+    const progressScore = document.createElement("strong");
+    progressScore.textContent = score + "%";
+    progressHeader.append(progressTitle, progressScore);
+    const cardProgress = document.createElement("div");
+    cardProgress.className = "quest-card-progress-track";
+    const cardProgressFill = document.createElement("span");
+    cardProgressFill.style.width = score + "%";
+    cardProgress.appendChild(cardProgressFill);
+    const attempts = document.createElement("p");
+    attempts.className = "quest-attempts";
+    attempts.textContent = (record.attempts || 0) + " " + (isId ? "percobaan" : "attempts") + " · " + LESSON_XP_REWARD + " XP";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn-primary quest-start-button";
+    button.disabled = !isUnlocked;
+    button.textContent = !isUnlocked
+      ? (isId ? "🔒 Selesaikan chapter sebelumnya" : "🔒 Complete previous chapter")
+      : isCompleted
+        ? (isId ? "Ulangi Misi" : "Replay Mission")
+        : record.attempts
+          ? (isId ? "Lanjutkan Misi" : "Continue Mission")
+          : (isId ? "Mulai Misi" : "Start Mission");
+    button.addEventListener("click", () => startRoleplay(sc));
+    card.append(top, stage, title, desc, missionLabel, mission, vocabUl, progressHeader, cardProgress, attempts, button);
+    if (!isUnlocked) {
+      const lockNote = document.createElement("p");
+      lockNote.className = "quest-lock-note";
+      lockNote.textContent = isId
+        ? "Selesaikan misi chapter sebelumnya dengan skor minimal 80 untuk membuka materi ini."
+        : "Complete the previous chapter with a score of at least 80 to unlock this material.";
+      card.appendChild(lockNote);
+    }
+    grid.appendChild(card);
+  });
+}
+
+async function loadLearningProgressForUser(user) {
+  const generation = ++state.learning_progress_load_generation;
+  state.learning_progress = {};
+  state.learning_progress_source = user && db ? "syncing" : "local";
+  renderLessonsGrid();
+  const ref = getLearningProgressRef(user);
+  if (!ref) {
+    state.learning_progress = readLocalLearningProgress(user);
+    renderLessonsGrid();
+    return;
+  }
+  try {
+    const snapshot = await ref.get();
+    if (generation !== state.learning_progress_load_generation) return;
+    const data = snapshot.exists ? snapshot.data() : {};
+    state.learning_progress = data.lessons && typeof data.lessons === "object" ? data.lessons : {};
+    state.learning_progress_source = "cloud";
+    try {
+      localStorage.setItem(getLearningProgressStorageKey(user), JSON.stringify(state.learning_progress));
+    } catch (error) {
+      console.warn("Could not cache cloud learning progress:", error.message);
+    }
+  } catch (error) {
+    if (generation !== state.learning_progress_load_generation) return;
+    console.warn("Could not load cloud learning progress:", error.message);
+    state.learning_progress = readLocalLearningProgress(user);
+    state.learning_progress_source = "local";
+  }
+  renderLessonsGrid();
+}
+
+async function saveLearningProgress() {
+  const payload = JSON.stringify(state.learning_progress);
+  try {
+    localStorage.setItem(getLearningProgressStorageKey(), payload);
+  } catch (error) {
+    console.warn("Could not cache learning progress:", error.message);
+  }
+  const ref = getLearningProgressRef();
+  if (ref) {
+    try {
+      await ref.set({ lessons: state.learning_progress, updated_at: Date.now() }, { merge: true });
+      state.learning_progress_source = "cloud";
+    } catch (error) {
+      console.warn("Could not sync learning progress:", error.message);
+      state.learning_progress_source = "local";
+    }
+  } else {
+    state.learning_progress_source = "local";
+  }
+  renderLessonsGrid();
+}
+
+async function recordLessonReview(lessonId, review) {
+  const previous = state.learning_progress[lessonId] || {};
+  const passed = review.score >= 80;
+  const newlyCompleted = passed && previous.status !== "completed";
+  const status = previous.status === "completed" || passed
+    ? "completed"
+    : (review.score >= 60 ? "almost" : "in_progress");
+  const updated = {
+    status,
+    best_score: Math.max(Number(previous.best_score) || 0, review.score),
+    last_score: review.score,
+    attempts: (Number(previous.attempts) || 0) + 1,
+    completed_at: status === "completed" ? (previous.completed_at || Date.now()) : null,
+    last_review_at: Date.now(),
+    xp_earned: (Number(previous.xp_earned) || 0) + (newlyCompleted ? LESSON_XP_REWARD : 0)
+  };
+  state.learning_progress = { ...state.learning_progress, [lessonId]: updated };
+  await saveLearningProgress();
+  return { ...updated, newly_completed: newlyCompleted, xp_gained: newlyCompleted ? LESSON_XP_REWARD : 0 };
+}
+
+function renderMissionReviewResult(review, savedProgress) {
+  const panel = document.getElementById("mission-review-result");
+  if (!panel) return;
+  panel.textContent = "";
+  panel.hidden = false;
+  const isId = state.ui_language === "id";
+  const heading = document.createElement("div");
+  heading.className = "mission-review-heading";
+  const verdict = document.createElement("strong");
+  verdict.textContent = review.status === "completed"
+    ? (isId ? "MISSION COMPLETED" : "MISSION COMPLETED")
+    : review.status === "almost"
+      ? (isId ? "ALMOST THERE" : "ALMOST THERE")
+      : (isId ? "KEEP PRACTICING" : "KEEP PRACTICING");
+  const score = document.createElement("span");
+  score.className = "mission-review-score";
+  score.textContent = review.score + "/100";
+  heading.append(verdict, score);
+  const feedback = document.createElement("p");
+  feedback.className = "mission-review-feedback";
+  feedback.textContent = review.feedback || (isId ? "AI belum memberikan catatan." : "The AI did not return feedback.");
+  panel.append(heading, feedback);
+
+  const addFeedbackList = (labelText, items, className) => {
+    if (!Array.isArray(items) || !items.length) return;
+    const group = document.createElement("div");
+    group.className = "mission-review-list " + className;
+    const label = document.createElement("strong");
+    label.textContent = labelText;
+    const list = document.createElement("ul");
+    items.slice(0, 3).forEach((item) => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      list.appendChild(li);
+    });
+    group.append(label, list);
+    panel.appendChild(group);
+  };
+  addFeedbackList(isId ? "Yang sudah bagus" : "What went well", review.strengths, "is-strength");
+  addFeedbackList(isId ? "Yang perlu ditingkatkan" : "What to improve", review.improvements, "is-improvement");
+  if (review.next_step) {
+    const next = document.createElement("p");
+    next.className = "mission-review-next";
+    next.textContent = (isId ? "Langkah berikutnya: " : "Next step: ") + review.next_step;
+    panel.appendChild(next);
+  }
+  if (savedProgress?.xp_gained) {
+    const reward = document.createElement("p");
+    reward.className = "mission-xp-reward";
+    reward.textContent = "+" + savedProgress.xp_gained + " XP " + (isId ? "diperoleh!" : "earned!");
+    panel.appendChild(reward);
+  }
+  const note = document.createElement("p");
+  note.className = "mission-review-unlock-note";
+  note.textContent = review.status === "completed"
+    ? (isId ? "Chapter berikutnya sekarang terbuka. Kamu juga bisa mengulang misi ini." : "The next chapter is now unlocked. You can also replay this mission.")
+    : review.status === "almost"
+      ? (isId ? "Materi berikutnya masih terkunci. Perbaiki beberapa bagian lalu verifikasi lagi." : "The next chapter is still locked. Improve a few areas and verify again.")
+      : (isId ? "Materi berikutnya masih terkunci. Coba lagi dengan memenuhi objective misi." : "The next chapter is still locked. Try again and cover the mission objective.");
+  panel.appendChild(note);
+}
+
+function syncRoleplayBanner() {
+  const banner = document.getElementById("roleplay-banner");
+  if (!banner) return;
+  const verifyButton = document.getElementById("btn-complete-roleplay");
+  const exitButton = document.getElementById("btn-exit-roleplay");
+  if (!state.roleplay) {
+    banner.hidden = true;
+    const result = document.getElementById("mission-review-result");
+    if (result) {
+      result.hidden = true;
+      result.textContent = "";
+    }
+    return;
+  }
+  banner.hidden = false;
+  document.getElementById("roleplay-banner-title").textContent = (state.roleplay.icon || "🎯") + " " + state.roleplay.title;
+  document.getElementById("roleplay-banner-mission").textContent =
+    "MISSION: " + state.roleplay.mission;
+  const studentTurns = (state.roleplay.transcript || []).filter((item) => item.role === "student" && item.text);
+  if (verifyButton) {
+    verifyButton.disabled = studentTurns.length === 0 || state.mission_review_in_progress;
+    verifyButton.textContent = state.mission_review_in_progress
+      ? (state.ui_language === "id" ? "Menilai..." : "Reviewing...")
+      : (state.ui_language === "id" ? "Verifikasi Misi" : "Verify Mission");
+  }
+  if (exitButton) exitButton.disabled = state.mission_review_in_progress;
+}
+
+async function verifyRoleplayMission() {
+  const roleplay = state.roleplay;
+  if (!roleplay || state.mission_review_in_progress) return;
+  const transcript = (roleplay.transcript || []).filter((item) => item.text);
+  if (!transcript.some((item) => item.role === "student")) return;
+
+  state.mission_review_in_progress = true;
+  syncRoleplayBanner();
+  const panel = document.getElementById("mission-review-result");
+  if (panel) {
+    panel.hidden = false;
+    panel.textContent = state.ui_language === "id"
+      ? "AI sedang meninjau percakapan dan objective misi..."
+      : "AI is reviewing the conversation against the mission objective...";
+  }
+
+  try {
+    const data = await callChatApi({
+      mode: "mission_review",
+      ui_lang: state.ui_language,
+      mission_title: roleplay.title,
+      mission_objective: roleplay.mission,
+      mission_role: roleplay.role,
+      transcript
+    }, getTutorProfile().name);
+    const score = Math.max(0, Math.min(100, Math.round(Number(data.mission_score) || 0)));
+    const review = {
+      score,
+      status: score >= 80 ? "completed" : (score >= 60 ? "almost" : "in_progress"),
+      feedback: String(data.mission_feedback || ""),
+      strengths: Array.isArray(data.mission_strengths) ? data.mission_strengths.map((item) => String(item)) : [],
+      improvements: Array.isArray(data.mission_improvements) ? data.mission_improvements.map((item) => String(item)) : [],
+      next_step: String(data.mission_next_step || "")
+    };
+    roleplay.last_review = review;
+    const savedProgress = await recordLessonReview(roleplay.id, review);
+    renderMissionReviewResult(review, savedProgress);
+  } catch (error) {
+    if (panel) {
+      panel.hidden = false;
+      panel.textContent = state.ui_language === "id"
+        ? "Penilaian belum berhasil. Periksa koneksi atau provider AI, lalu coba verifikasi lagi."
+        : "The review could not be completed. Check your connection or AI provider, then try again.";
+    }
+    console.warn("Mission review failed:", error);
+  } finally {
+    state.mission_review_in_progress = false;
+    syncRoleplayBanner();
+  }
+}
+
+async function loadLessons() {
+  try {
+    const res = await fetch("data/lessons.json", { cache: "no-store" });
+    const json = await res.json();
+    state.learning_scenarios = Array.isArray(json.scenarios) ? json.scenarios : [];
+    renderLessonsGrid();
   } catch (err) {
-    grid.textContent = "Failed to load lessons.";
+    const grid = document.getElementById("lessons-grid");
+    if (grid) grid.textContent = "Failed to load lessons.";
+    console.warn("Could not load lessons:", err.message);
   }
 }
 
 function startRoleplay(sc) {
-  state.roleplay = {
-    id: sc.id,
-    title: state.ui_language === "id" ? sc.title_id : sc.title_en,
-    mission: state.ui_language === "id" ? sc.mission_id : sc.mission_en,
-    role: sc.role_en
-  };
-  document.getElementById("roleplay-banner").hidden = false;
-  document.getElementById("roleplay-banner-title").textContent = `${sc.icon} ${state.roleplay.title}`;
-  document.getElementById("roleplay-banner-mission").textContent = `Mission: ${state.roleplay.mission}`;
+  const index = state.learning_scenarios.findIndex((item) => item.id === sc.id);
+  const unlocked = index <= 0 || state.learning_progress[state.learning_scenarios[index - 1]?.id]?.status === "completed";
+  if (!unlocked) return;
 
   switchTab("tutor");
+  const profile = { ...getTutorProfile() };
+  const session = createChatSession(profile);
+  const title = state.ui_language === "id" ? sc.title_id : sc.title_en;
+  const mission = state.ui_language === "id" ? sc.mission_id : sc.mission_en;
+  session.lesson_id = sc.id;
+  session.lesson_title = title;
+  session.lesson_mission = mission;
+  session.lesson_role = sc.role_en;
+  session.lesson_starter_prompt = sc.starter_prompt;
+  state.roleplay = {
+    id: sc.id,
+    title,
+    mission,
+    role: sc.role_en,
+    icon: sc.icon,
+    starter_prompt: sc.starter_prompt,
+    transcript: [{ role: "tutor", text: sc.starter_prompt }]
+  };
+  const resultPanel = document.getElementById("mission-review-result");
+  if (resultPanel) {
+    resultPanel.hidden = true;
+    resultPanel.textContent = "";
+  }
+  syncRoleplayBanner();
   openGuide("lessons", {
     text: state.ui_language === "id"
-      ? `Mission: ${state.roleplay.mission}\nJawablah dengan bahasa Inggris. Liam akan membalas dan memberi koreksi. Gunakan “Keluar Roleplay” untuk mengakhiri.`
-      : `Mission: ${state.roleplay.mission}\nAnswer in English. Liam will reply and correct mistakes. Use “Exit Roleplay” to finish.`
+      ? "Mission: " + mission + "\nJawablah dalam bahasa Inggris. Setelah memenuhi objective, tekan Verifikasi Misi untuk mendapatkan penilaian AI."
+      : "Mission: " + mission + "\nAnswer in English. When you have covered the objective, press Verify Mission to get your AI review."
   });
   appendAiBubble({
     english_reply: sc.starter_prompt,
-    indo_translation: `(${sc.role_id}): ${sc.mission_id}`,
-    grammar_tip_id: (sc.indo_hints && sc.indo_hints[0]) ? `Tips: ${sc.indo_hints[0]}` : "",
+    indo_translation: "(" + sc.role_id + "): " + sc.mission_id,
+    grammar_tip_id: (sc.indo_hints && sc.indo_hints[0]) ? "Tips: " + sc.indo_hints[0] : "",
     current_mood: "chill"
-  });
+  }, profile);
   if (state.auto_speak) speakText(sc.starter_prompt, "en-US");
 }
 
@@ -1820,13 +2256,15 @@ function initializeAuthUI() {
   });
 
   renderAuthState();
-  // Show guest/device history immediately; Firebase auth state will replace it when available.
+  // Show guest/device data immediately; Firebase auth state will replace it when available.
   loadChatSessionsForUser(null);
+  loadLearningProgressForUser(null);
   if (firebaseAuth) {
     firebaseAuth.onAuthStateChanged((user) => {
       state.auth_user = user;
       renderAuthState();
       loadChatSessionsForUser(user);
+      loadLearningProgressForUser(user);
       loadLeaderboard();
       if (user && state.pending_leaderboard_score) {
         const pending = state.pending_leaderboard_score;
@@ -2324,6 +2762,7 @@ function applyLanguage(lang) {
   updateMoodUI(state.active_mood);
   renderAuthState();
   renderChatHistoryList();
+  renderLessonsGrid();
   updateTryoutModelLabel();
   loadLessons();
 }
@@ -2501,6 +2940,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     renderVoiceProviderOptions();
     const nextProfile = getTutorProfile();
+    if (previousTutorId !== nextProfile.id && state.roleplay) {
+      state.roleplay = null;
+      syncRoleplayBanner();
+    }
     if (state.current_chat_session && state.current_chat_session.messages.length && previousTutorId !== nextProfile.id) {
       createChatSession(nextProfile);
     } else if (state.current_chat_session && !state.current_chat_session.messages.length) {
@@ -2560,9 +3003,11 @@ document.addEventListener("DOMContentLoaded", () => {
     updateMoodUI("chill");
   });
 
+  document.getElementById("btn-complete-roleplay").addEventListener("click", verifyRoleplayMission);
   document.getElementById("btn-exit-roleplay").addEventListener("click", () => {
+    if (state.mission_review_in_progress) return;
     state.roleplay = null;
-    document.getElementById("roleplay-banner").hidden = true;
+    syncRoleplayBanner();
   });
 
   // Speech Recognition on Chat & IELTS

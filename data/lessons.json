@@ -14,15 +14,32 @@
       "mission_id": "Pesan iced latte dengan susu oat, tanya kue yang tersedia, dan bayar pakai kartu.",
       "starter_prompt": "Hi there! Welcome to Brew & Co. What can I get started for you today?",
       "vocabulary": [
-        { "word": "I'd like...", "meaning_id": "Saya ingin... (sopan)", "example": "I'd like a medium iced latte, please." },
-        { "word": "Oat milk", "meaning_id": "Susu gandum / oat", "example": "Could I have it with oat milk?" },
-        { "word": "For here or to go?", "meaning_id": "Minum di sini atau dibawa pulang?", "example": "Is that for here or to go?" },
-        { "word": "Tap to pay", "meaning_id": "Bayar dengan menempelkan kartu", "example": "Can I tap to pay with my card?" }
+        {
+          "word": "I'd like...",
+          "meaning_id": "Saya ingin... (sopan)",
+          "example": "I'd like a medium iced latte, please."
+        },
+        {
+          "word": "Oat milk",
+          "meaning_id": "Susu gandum / oat",
+          "example": "Could I have it with oat milk?"
+        },
+        {
+          "word": "For here or to go?",
+          "meaning_id": "Minum di sini atau dibawa pulang?",
+          "example": "Is that for here or to go?"
+        },
+        {
+          "word": "Tap to pay",
+          "meaning_id": "Bayar dengan menempelkan kartu",
+          "example": "Can I tap to pay with my card?"
+        }
       ],
       "indo_hints": [
         "Gunakan 'Could I get...' atau 'I'd like...' agar terdengar lebih sopan daripada 'I want...'.",
         "Tambahkan 'please' di akhir kalimat permintaan."
-      ]
+      ],
+      "path_order": 1
     },
     {
       "id": "job-interview",
@@ -38,15 +55,32 @@
       "mission_id": "Perkenalkan dirimu, jelaskan proyek yang pernah kamu buat (pakai V2!), dan sebutkan satu kelebihanmu.",
       "starter_prompt": "Good morning! Thanks for coming in today. Could you tell me a little about yourself and a project you recently worked on?",
       "vocabulary": [
-        { "word": "I led / I built", "meaning_id": "Saya memimpin / Saya membangun (V2)", "example": "Last year, I built a customer dashboard." },
-        { "word": "I have worked", "meaning_id": "Saya telah bekerja (V3)", "example": "I have worked in this field for three years." },
-        { "word": "Collaborate", "meaning_id": "Berkolaborasi", "example": "I collaborated closely with the design team." },
-        { "word": "Problem-solver", "meaning_id": "Pemecah masalah", "example": "My biggest strength is being a calm problem-solver." }
+        {
+          "word": "I led / I built",
+          "meaning_id": "Saya memimpin / Saya membangun (V2)",
+          "example": "Last year, I built a customer dashboard."
+        },
+        {
+          "word": "I have worked",
+          "meaning_id": "Saya telah bekerja (V3)",
+          "example": "I have worked in this field for three years."
+        },
+        {
+          "word": "Collaborate",
+          "meaning_id": "Berkolaborasi",
+          "example": "I collaborated closely with the design team."
+        },
+        {
+          "word": "Problem-solver",
+          "meaning_id": "Pemecah masalah",
+          "example": "My biggest strength is being a calm problem-solver."
+        }
       ],
       "indo_hints": [
         "Saat menceritakan pengalaman di masa lalu yang waktunya jelas (misal: last year), gunakan V2 (built, wrote, led).",
         "Saat menyebut pengalaman dari dulu sampai sekarang, gunakan have/has + V3."
-      ]
+      ],
+      "path_order": 5
     },
     {
       "id": "airport-travel",
@@ -62,15 +96,32 @@
       "mission_id": "Check-in satu koper, minta kursi dekat jendela, dan jelaskan tujuan perjalananmu.",
       "starter_prompt": "Hello! May I see your passport and booking confirmation, please? Are you checking any bags today?",
       "vocabulary": [
-        { "word": "Window seat", "meaning_id": "Kursi dekat jendela", "example": "Could I have a window seat, please?" },
-        { "word": "Carry-on bag", "meaning_id": "Tas kabin", "example": "I only have this carry-on bag." },
-        { "word": "Boarding pass", "meaning_id": "Kartu naik pesawat", "example": "Here is your boarding pass. Gate B4." },
-        { "word": "Vacation / Business", "meaning_id": "Liburan / Bisnis", "example": "I'm traveling for vacation for five days." }
+        {
+          "word": "Window seat",
+          "meaning_id": "Kursi dekat jendela",
+          "example": "Could I have a window seat, please?"
+        },
+        {
+          "word": "Carry-on bag",
+          "meaning_id": "Tas kabin",
+          "example": "I only have this carry-on bag."
+        },
+        {
+          "word": "Boarding pass",
+          "meaning_id": "Kartu naik pesawat",
+          "example": "Here is your boarding pass. Gate B4."
+        },
+        {
+          "word": "Vacation / Business",
+          "meaning_id": "Liburan / Bisnis",
+          "example": "I'm traveling for vacation for five days."
+        }
       ],
       "indo_hints": [
         "Gunakan 'I'm staying for...' untuk menyebut lama tinggal.",
         "Jangan lupa perbedaan 'aisle seat' (kursi lorong) dan 'window seat' (kursi jendela)."
-      ]
+      ],
+      "path_order": 2
     },
     {
       "id": "restaurant-dining",
@@ -86,15 +137,32 @@
       "mission_id": "Tanya apakah hidangan mengandung kacang, pesan makanan utama, dan minta tagihan.",
       "starter_prompt": "Good evening! Welcome to The Green Table. Would you like to hear tonight's specials, or are you ready to order?",
       "vocabulary": [
-        { "word": "Allergic to", "meaning_id": "Alergi terhadap", "example": "I'm allergic to peanuts. Does this dish have any?" },
-        { "word": "Recommend", "meaning_id": "Merekomendasikan", "example": "What would you recommend?" },
-        { "word": "Could we get the bill?", "meaning_id": "Bisa kami minta tagihannya?", "example": "Excuse me, could we get the bill, please?" },
-        { "word": "Separate checks", "meaning_id": "Tagihan terpisah", "example": "Could we do separate checks?" }
+        {
+          "word": "Allergic to",
+          "meaning_id": "Alergi terhadap",
+          "example": "I'm allergic to peanuts. Does this dish have any?"
+        },
+        {
+          "word": "Recommend",
+          "meaning_id": "Merekomendasikan",
+          "example": "What would you recommend?"
+        },
+        {
+          "word": "Could we get the bill?",
+          "meaning_id": "Bisa kami minta tagihannya?",
+          "example": "Excuse me, could we get the bill, please?"
+        },
+        {
+          "word": "Separate checks",
+          "meaning_id": "Tagihan terpisah",
+          "example": "Could we do separate checks?"
+        }
       ],
       "indo_hints": [
         "Untuk bertanya bahan makanan, gunakan 'Does this contain...' atau 'Is there any... in this?'.",
         "Di Inggris sering memakai 'bill', di Amerika sering memakai 'check'."
-      ]
+      ],
+      "path_order": 3
     },
     {
       "id": "doctor-visit",
@@ -110,14 +178,31 @@
       "mission_id": "Jelaskan sakit tenggorokan dan demam sejak kemarin, lalu tanya aturan minum obat.",
       "starter_prompt": "Hello, please have a seat. What seems to be troubling you today?",
       "vocabulary": [
-        { "word": "Sore throat", "meaning_id": "Sakit tenggorokan", "example": "I've had a sore throat since yesterday." },
-        { "word": "Fever", "meaning_id": "Demam", "example": "I also have a mild fever." },
-        { "word": "Dosage", "meaning_id": "Dosis / aturan minum", "example": "How many times a day should I take this?" },
-        { "word": "Prescription", "meaning_id": "Resep dokter", "example": "Where can I pick up this prescription?" }
+        {
+          "word": "Sore throat",
+          "meaning_id": "Sakit tenggorokan",
+          "example": "I've had a sore throat since yesterday."
+        },
+        {
+          "word": "Fever",
+          "meaning_id": "Demam",
+          "example": "I also have a mild fever."
+        },
+        {
+          "word": "Dosage",
+          "meaning_id": "Dosis / aturan minum",
+          "example": "How many times a day should I take this?"
+        },
+        {
+          "word": "Prescription",
+          "meaning_id": "Resep dokter",
+          "example": "Where can I pick up this prescription?"
+        }
       ],
       "indo_hints": [
         "Gunakan 'I've had...' (Present Perfect) + 'since yesterday' atau 'for two days' untuk gejala yang masih berlangsung."
-      ]
+      ],
+      "path_order": 4
     },
     {
       "id": "daily-standup",
@@ -133,15 +218,32 @@
       "mission_id": "Laporkan apa yang selesai kemarin (V2), rencana hari ini, dan sebutkan satu kendala (blocker).",
       "starter_prompt": "Morning everyone! Let's kick off standup. You're up first—what did you wrap up yesterday and what's on your plate today?",
       "vocabulary": [
-        { "word": "Wrap up", "meaning_id": "Menyelesaikan", "example": "Yesterday I wrapped up the login API." },
-        { "word": "Blocker", "meaning_id": "Hambatan / kendala", "example": "My only blocker is waiting for design approval." },
-        { "word": "On my plate", "meaning_id": "Tugas yang sedang dikerjakan", "example": "Today, I have unit tests on my plate." },
-        { "word": "Follow up", "meaning_id": "Menindaklanjuti", "example": "I'll follow up with Sarah after this call." }
+        {
+          "word": "Wrap up",
+          "meaning_id": "Menyelesaikan",
+          "example": "Yesterday I wrapped up the login API."
+        },
+        {
+          "word": "Blocker",
+          "meaning_id": "Hambatan / kendala",
+          "example": "My only blocker is waiting for design approval."
+        },
+        {
+          "word": "On my plate",
+          "meaning_id": "Tugas yang sedang dikerjakan",
+          "example": "Today, I have unit tests on my plate."
+        },
+        {
+          "word": "Follow up",
+          "meaning_id": "Menindaklanjuti",
+          "example": "I'll follow up with Sarah after this call."
+        }
       ],
       "indo_hints": [
         "Gunakan V2 untuk 'Yesterday I...' (fixed, deployed, wrote, tested).",
         "Gunakan 'I'm going to...' atau 'I'll...' untuk rencana hari ini."
-      ]
+      ],
+      "path_order": 6
     }
   ]
 }

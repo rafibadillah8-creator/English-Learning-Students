@@ -42,6 +42,11 @@ service cloud.firestore {
       }
     }
 
+    match /users/{uid}/learningProgress/{progressId} {
+      allow read, create, update, delete: if request.auth != null
+        && request.auth.uid == uid;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

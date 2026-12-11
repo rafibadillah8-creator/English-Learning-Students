@@ -203,3 +203,83 @@ test('provider HTTP failures return a friendly error code without exposing provi
     }
   );
 });
+
+test('mission review scores evidence and returns server-controlled progression bands', async () => {
+  const scores = [86, 72, 44];
+  const results = [];
+  await withMockedProviders(
+    { GROQ_API_KEY: 'test-key' },
+    async (url, options) => {
+      const request = JSON.parse(options.body);
+      const reviewPrompt = JSON.stringify(request.messages);
+      assert.ok(reviewPrompt.includes('MISSION OBJECTIVE: Order an iced latte'));
+      assert.ok(reviewPrompt.includes("[STUDENT] I'd like an iced latte"));
+      assert.match(request.messages[0].content, /Do not award credit/);
+      const score = scores.shift();
+      return makeResponse(200, {
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              mission_score: score,
+              mission_feedback: 'The learner demonstrated part of the mission.',
+              mission_strengths: ['Clear polite request'],
+              mission_improvements: ['Ask about a pastry'],
+              mission_next_step: 'Ask one follow-up question.'
+            })
+          }
+        }]
+      });
+    },
+    async () => {
+      for (const [index, expected] of [
+        [0, 'completed'],
+        [1, 'almost'],
+        [2, 'in_progress']
+      ]) {
+        const req = makeRequest('groq', 'mission-review-' + index);
+        req.body = {
+          mode: 'mission_review',
+          provider: 'groq',
+          mission_title: 'Coffee shop',
+          mission_role: 'Barista',
+          mission_objective: 'Order an iced latte, ask about a pastry, and pay by card.',
+          transcript: [
+            { role: 'tutor', text: 'What can I get for you?' },
+            { role: 'student', text: "I'd like an iced latte, please." },
+            { role: 'tutor', text: 'Anything else?' }
+          ]
+        };
+        const res = makeMockRes();
+        await chatHandler(req, res);
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.body.mission_score, [86, 72, 44][index]);
+        assert.equal(res.body.mission_status, expected);
+        assert.deepEqual(res.body.mission_strengths, ['Clear polite request']);
+        results.push(res.body.mission_status);
+      }
+    }
+  );
+  assert.deepEqual(results, ['completed', 'almost', 'in_progress']);
+});
+
+test('mission review rejects an empty or missing student transcript', async () => {
+  await withMockedProviders(
+    { GROQ_API_KEY: 'test-key' },
+    async () => {
+      throw new Error('AI provider should not be called');
+    },
+    async () => {
+      const req = makeRequest('groq', 'mission-review-empty');
+      req.body = {
+        mode: 'mission_review',
+        provider: 'groq',
+        mission_objective: 'Ask for a window seat.',
+        transcript: [{ role: 'tutor', text: 'Would you like a window seat?' }]
+      };
+      const res = makeMockRes();
+      await chatHandler(req, res);
+      assert.equal(res.statusCode, 400);
+      assert.equal(res.body.code, 'MISSION_REVIEW_INVALID');
+    }
+  );
+});
