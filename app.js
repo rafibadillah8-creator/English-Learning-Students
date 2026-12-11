@@ -1279,6 +1279,21 @@ function getChatErrorCopy(error) {
       ? { title: "Respons terlalu lama", message: "Layanan AI belum merespons. Coba lagi atau pilih provider AI yang lain." }
       : { title: "The response took too long", message: "The AI service hasn't responded yet. Retry or choose another provider." };
   }
+  if (code === "MISSION_REVIEW_INVALID") {
+    return state.ui_language === "id"
+      ? { title: "Data misi belum lengkap", message: "Jawaban roleplay belum terbaca sebagai bagian dari misi. Buka kembali percakapan misi lalu coba lagi." }
+      : { title: "Mission data is incomplete", message: "The roleplay answers could not be read as part of this mission. Reopen the mission conversation and try again." };
+  }
+  if (code === "AI_OUTPUT_INVALID") {
+    return state.ui_language === "id"
+      ? { title: "Format penilaian AI tidak terbaca", message: "Provider AI mengirim hasil yang tidak dapat dibaca. Coba verifikasi lagi atau gunakan provider lain." }
+      : { title: "The AI review format was unreadable", message: "The AI provider returned an unreadable result. Retry or choose another provider." };
+  }
+  if (code === "AI_SERVER_ERROR") {
+    return state.ui_language === "id"
+      ? { title: "Penilaian mengalami gangguan", message: "Server gagal memproses penilaian. Coba lagi; bila berulang, periksa log server lokal." }
+      : { title: "The review hit a server error", message: "The server could not process the review. Retry; if it repeats, check the local server logs." };
+  }
   if (code === "AI_PROVIDER_AUTH" || code === "AI_MODEL_UNAVAILABLE") {
     return state.ui_language === "id"
       ? { title: "Provider AI tidak dapat diakses", message: "Provider atau model ini sedang tidak tersedia. Pilih provider lain atau gunakan mode Otomatis." }
@@ -1839,12 +1854,15 @@ async function verifyRoleplayMission() {
     renderMissionReviewResult(review, savedProgress);
   } catch (error) {
     if (panel) {
+      const copy = getChatErrorCopy(error);
       panel.hidden = false;
-      panel.textContent = state.ui_language === "id"
-        ? "Penilaian belum berhasil. Periksa koneksi atau provider AI, lalu coba verifikasi lagi."
-        : "The review could not be completed. Check your connection or AI provider, then try again.";
+      panel.textContent = copy.title + " — " + copy.message;
     }
-    console.warn("Mission review failed:", error);
+    console.warn("Mission review failed:", {
+      code: error?.code || "UNKNOWN",
+      status: error?.status || 0,
+      message: error?.message || String(error)
+    });
   } finally {
     state.mission_review_in_progress = false;
     if (chatInput) chatInput.disabled = false;
