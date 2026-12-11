@@ -15,7 +15,21 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 </head>
 <body data-mood="chill">
-  <canvas class="galaxy-background" id="galaxy-background" aria-hidden="true"></canvas>
+  <div class="sky-scene" aria-hidden="true">
+    <div class="sky-cloud cloud-top cloud-top-one"></div>
+    <div class="sky-cloud cloud-top cloud-top-two"></div>
+    <div class="sky-cloud cloud-bottom cloud-bottom-one"></div>
+    <div class="sky-cloud cloud-bottom cloud-bottom-two"></div>
+    <img class="cliff-tree-art" src="assets/cliff-tree.svg" alt="" />
+    <div class="wind-leaves">
+      <span class="wind-leaf leaf-1"></span><span class="wind-leaf leaf-2"></span>
+      <span class="wind-leaf leaf-3"></span><span class="wind-leaf leaf-4"></span>
+      <span class="wind-leaf leaf-5"></span><span class="wind-leaf leaf-6"></span>
+      <span class="wind-leaf leaf-7"></span><span class="wind-leaf leaf-8"></span>
+      <span class="wind-leaf leaf-9"></span><span class="wind-leaf leaf-10"></span>
+      <span class="wind-leaf leaf-11"></span><span class="wind-leaf leaf-12"></span>
+    </div>
+  </div>
   <div class="app-shell">
     <!-- Sticky top area: header + navigation -->
     <div class="site-top" id="site-top">
@@ -363,7 +377,6 @@
     </div>
   </div>
 
-  <script src="galaxy.js"></script>
   <script src="icons.js"></script>
   <!-- Guide & Mission Pop-up Modal -->
   <div class="modal-backdrop" id="guide-modal" hidden>
