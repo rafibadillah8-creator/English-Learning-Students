@@ -364,7 +364,7 @@ module.exports = async function handler(req, res) {
   const ip = getClientIp(req);
   const rate = checkRateLimit(ip);
   if (!rate.allowed) {
-    return res.status(429).json({ error: rate.reason });
+    return res.status(429).json({ code: 'CHAT_RATE_LIMITED', error: 'Chat is temporarily rate limited.' });
   }
 
   try {
@@ -428,29 +428,51 @@ module.exports = async function handler(req, res) {
     });
   } catch (err) {
     if (err.code === 'NO_PROVIDERS_CONFIGURED') {
+      console.error('No AI providers are configured on the server.');
       return res.status(503).json({
-        error: 'No AI providers are configured. Add GEMINI_API_KEY, OPENAI_API_KEY, or GROQ_API_KEY to the server environment.'
+        code: 'AI_NOT_CONFIGURED',
+        error: 'AI service is not configured yet.'
       });
     }
     if (err.code === 'PROVIDER_NOT_CONFIGURED') {
+      console.error('The selected AI provider is not configured on the server.');
       return res.status(400).json({
-        error: 'That AI provider has no API key configured on the server.'
+        code: 'PROVIDER_NOT_CONFIGURED',
+        error: 'The selected AI provider is not configured.'
       });
     }
     if (err.code === 'ALL_PROVIDERS_FAILED') {
-      const lastFailure = err.cause?.message;
-      console.error('All configured AI providers failed:', lastFailure || err.message);
+      console.error('All configured AI providers failed:', err.cause?.message || err.message);
       return res.status(503).json({
-        error: `All configured AI providers failed.${lastFailure ? ` Last failure: ${lastFailure}` : ''} Choose another provider or check the server API keys and quotas.`
+        code: 'AI_PROVIDER_UNAVAILABLE',
+        error: 'AI providers are temporarily unavailable.'
       });
     }
     if (err.status) {
-      return res.status(502).json({
-        error: `${err.message} Try Auto or choose a different configured provider.`
-      });
+      console.error('AI provider request failed:', err.message);
+      if (err.status === 429) {
+        return res.status(429).json({ code: 'AI_RATE_LIMITED', error: 'AI provider rate limit reached.' });
+      }
+      if (err.status === 504) {
+        return res.status(504).json({ code: 'AI_TIMEOUT', error: 'AI provider timed out.' });
+      }
+      if (err.status === 401 || err.status === 403) {
+        return res.status(502).json({ code: 'AI_PROVIDER_AUTH', error: 'AI provider access is unavailable.' });
+      }
+      if (err.status === 404) {
+        return res.status(502).json({ code: 'AI_MODEL_UNAVAILABLE', error: 'AI model is unavailable.' });
+      }
+      return res.status(502).json({ code: 'AI_PROVIDER_UNAVAILABLE', error: 'AI provider is temporarily unavailable.' });
     }
     console.error('Chat API error:', err);
+    if (err.name === 'TimeoutError' || err.name === 'AbortError') {
+      return res.status(504).json({ code: 'AI_TIMEOUT', error: 'AI provider timed out.' });
+    }
+    if (err instanceof TypeError) {
+      return res.status(503).json({ code: 'NETWORK_ERROR', error: 'AI service connection failed.' });
+    }
     return res.status(500).json({
+      code: 'AI_SERVER_ERROR',
       error: 'Failed to process AI response. Please try again.'
     });
   }
