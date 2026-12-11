@@ -36,8 +36,8 @@ if (
 // ---------------------------------------------------------------------------
 const I18N = {
   id: {
-    subtitle: "Platform Belajar Bahasa Inggris & IELTS Bilingual",
-    tabTutor: "AI Tutor Liam",
+    subtitle: "English Learning Students",
+    tabTutor: "AI Tutor",
     tabLessons: "Lessons & Roleplay",
     tabVerbs: "V1-V2-V3 Lab",
     tabIelts: "IELTS Prep Zone",
@@ -93,8 +93,8 @@ const I18N = {
     authFirebaseMissing: "Firebase belum dikonfigurasi. Isi konfigurasi Firebase Web di app.js, lalu aktifkan Google dan Email/Password di Firebase Console."
   },
   en: {
-    subtitle: "Bilingual AI English & IELTS Learning Platform",
-    tabTutor: "AI Tutor Liam",
+    subtitle: "English Learning Students",
+    tabTutor: "AI Tutor",
     tabLessons: "Lessons & Roleplay",
     tabVerbs: "V1-V2-V3 Lab",
     tabIelts: "IELTS Prep Zone",
@@ -150,6 +150,8 @@ const I18N = {
     authFirebaseMissing: "Firebase isn't configured. Add the Firebase web config in app.js, then enable Google and Email/Password sign-in in Firebase Console."
   }
 };
+
+let voiceProvidersReady = Promise.resolve();
 
 // ---------------------------------------------------------------------------
 // 3. GLOBAL STATE
@@ -239,7 +241,7 @@ function getTutorProfile() {
 }
 
 function tutorNamedText(text, tutorName = getTutorProfile().name) {
-  return String(text || "").replace(/\bLiam\b/g, tutorName);
+  return String(text || "").replace(/\b(?:Liam|Milo)\b/gi, tutorName);
 }
 
 function renderTutorIdentity() {
@@ -257,7 +259,7 @@ function renderTutorIdentity() {
     avatarElement.dataset.profile = profile.id;
   }
   if (avatarElement) avatarElement.setAttribute("aria-label", `${profile.name} avatar`);
-  document.title = `${profile.name} AI — Bilingual English & IELTS Platform`;
+  document.title = "ELS — English Learning Students";
 
   const tutorTab = document.querySelector('[data-i18n="tabTutor"]');
   if (tutorTab) {
@@ -265,7 +267,7 @@ function renderTutorIdentity() {
   }
   document.querySelectorAll("[data-i18n]").forEach((element) => {
     const value = I18N[state.ui_language][element.getAttribute("data-i18n")];
-    if (value && /\bLiam\b/.test(value)) element.textContent = tutorNamedText(value, profile.name);
+    if (value && /\b(?:Liam|Milo)\b/i.test(value)) element.textContent = tutorNamedText(value, profile.name);
   });
 
   const moodPill = document.getElementById("mood-pill");
@@ -459,6 +461,7 @@ function attachSpeechRecognition(buttonEl, inputEl, getLangFn) {
 // 6. SAFE DOM RENDERING FOR CHAT BUBBLES (XSS PROTECTED)
 // ---------------------------------------------------------------------------
 function appendUserBubble(text) {
+  document.getElementById("panel-tutor")?.classList.add("chat-started");
   const box = document.getElementById("chat-messages");
   const div = document.createElement("div");
   div.className = "msg msg-user";
@@ -468,6 +471,7 @@ function appendUserBubble(text) {
 }
 
 function appendAiBubble(data) {
+  document.getElementById("panel-tutor")?.classList.add("chat-started");
   const box = document.getElementById("chat-messages");
   const div = document.createElement("div");
   div.className = "msg msg-ai";
@@ -740,6 +744,7 @@ async function loadVoiceProviders() {
 }
 
 async function callChatApi(payload) {
+  await voiceProvidersReady;
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -1812,6 +1817,7 @@ const WORKSPACE_META = {
 
 function switchTab(tabId) {
   const activePanelId = `panel-${tabId}`;
+  document.body.classList.toggle("view-tutor", tabId === "tutor");
   document.querySelectorAll(".tab-btn").forEach((button) => {
     const active = button.dataset.tab === tabId;
     button.classList.toggle("active", active);
@@ -2167,19 +2173,12 @@ document.addEventListener("DOMContentLoaded", () => {
   initializeAuthUI();
   applyLanguage("id");
   loadChatProviders();
-  loadVoiceProviders();
+  voiceProvidersReady = loadVoiceProviders();
   loadTryoutStats();
   loadVerbs();
   renderReadingDrill();
   loadLeaderboard();
   restoreTryoutSession();
 
-  // Welcome message from the selected voice tutor
-  appendAiBubble({
-    english_reply: `Hey there! I'm ${getTutorProfile().name}, your bilingual English & IELTS tutor. Say anything in English or Indonesian—let's practice!`,
-    indo_translation: `Halo! Aku ${getTutorProfile().name}, tutor bahasa Inggris & IELTS bilingual kamu. Ketik apa saja dalam bahasa Inggris atau Indonesia—yuk latihan!`,
-    grammar_tip_id: "Tips: Klik 'Artikan / Explain in Indo' di setiap balasan untuk melihat terjemahan & penjelasan grammar.",
-    current_mood: "chill",
-    isWelcome: true
-  });
+  // The ELS welcome screen is the initial state; chat bubbles begin after the first prompt.
 });
