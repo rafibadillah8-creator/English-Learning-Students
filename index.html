@@ -11,6 +11,7 @@
   <!-- Firebase App & Firestore (Free Spark Plan) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 </head>
 <body data-mood="chill">
   <canvas class="galaxy-background" id="galaxy-background" aria-hidden="true"></canvas>
@@ -20,27 +21,20 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-avatar" id="liam-avatar">L</div>
+        <div class="brand-avatar" id="tutor-avatar" aria-label="Liam avatar">L</div>
         <div>
-          <h1>Liam AI <span class="badge-free">100% Free</span></h1>
+          <h1><span id="tutor-name">Liam</span> AI <span class="badge-free">100% Free</span></h1>
           <p class="subtitle" data-i18n="subtitle">Platform Belajar Bahasa Inggris & IELTS Bilingual</p>
         </div>
       </div>
 
       <div class="topbar-controls">
-        <!-- Mood & Mistake Pill -->
-        <div class="mood-status" id="mood-pill" title="Liam's current mood">
+        <div class="mood-status" id="mood-pill" title="The tutor's tone adapts to the conversation">
           <span id="mood-emoji" aria-hidden="true"></span>
-          <span id="mood-label">Chill Mode</span>
-          <span class="mistake-counter" id="mistake-counter">0/4</span>
+          <span id="mood-label">Friendly</span>
         </div>
 
-        <!-- Manual Override Toggle -->
-        <div class="control-group" role="group" aria-label="Mood override">
-          <button class="chip-btn active" data-override="auto" id="btn-override-auto" data-i18n="moodAuto">Auto</button>
-          <button class="chip-btn" data-override="chill" id="btn-override-chill">Chill</button>
-          <button class="chip-btn" data-override="angry" id="btn-override-angry">Angry</button>
-        </div>
+        <button type="button" class="btn-secondary btn-sm" id="btn-account">Sign in</button>
 
         <!-- Bilingual UI Toggle -->
         <button class="lang-toggle" id="lang-toggle" title="Switch UI Language">
@@ -86,7 +80,10 @@
             <strong id="roleplay-banner-title">Roleplay Active</strong>
             <p id="roleplay-banner-mission"></p>
           </div>
-          <button class="btn-secondary btn-sm" id="btn-exit-roleplay" data-i18n="exitRoleplay">Keluar Roleplay</button>
+          <div class="banner-actions">
+            <button class="btn-primary btn-sm" id="btn-complete-roleplay" data-i18n="completeRoleplay">✅ Selesaikan Misi</button>
+            <button class="btn-secondary btn-sm" id="btn-exit-roleplay" data-i18n="exitRoleplay">Keluar</button>
+          </div>
         </div>
 
         <div class="chat-box" id="chat-messages" aria-live="polite"></div>
@@ -100,6 +97,22 @@
 
         <form class="chat-input-bar" id="chat-form">
           <button type="button" class="btn-mic" id="btn-mic-chat" title="Speak (English / Indonesian)" aria-label="Speak"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
+          <div class="chat-model-picker" id="chat-model-picker">
+            <button type="button" class="chat-model-button" id="chat-model-button"
+              aria-label="Model AI" aria-haspopup="menu" aria-expanded="false" aria-controls="chat-model-menu" title="Pilih model AI">
+              <span id="chat-model-button-label">Model AI · Otomatis</span>
+              <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="chat-model-menu" id="chat-model-menu" role="menu" aria-label="Pilih model AI" hidden></div>
+          </div>
+          <div class="chat-model-picker chat-voice-picker" id="chat-voice-picker">
+            <button type="button" class="chat-model-button" id="chat-voice-button"
+              aria-label="Voice AI" aria-haspopup="menu" aria-expanded="false" aria-controls="chat-voice-menu" title="Pilih sumber Voice AI">
+              <span id="chat-voice-button-label">Voice AI · Otomatis</span>
+              <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="chat-model-menu" id="chat-voice-menu" role="menu" aria-label="Pilih sumber Voice AI" hidden></div>
+          </div>
           <input
             type="text"
             id="chat-input"
@@ -237,8 +250,11 @@
         <div class="ielts-subpanel" id="ielts-reading">
           <div class="card">
             <div class="reading-header">
-              <h3 id="reading-title">Passage 1: The Rise of Remote Work</h3>
-              <button class="btn-secondary btn-sm" id="btn-switch-passage" data-i18n="nextPassageBtn">Ganti Bacaan</button>
+              <div>
+                <h3 id="reading-title">Passage 1: Loading...</h3>
+                <span class="streak-pill" id="reading-streak">🔥 Streak: 0</span>
+              </div>
+              <button class="btn-secondary btn-sm" id="btn-switch-passage" data-i18n="nextPassageBtn">✨ Soal Baru (AI)</button>
             </div>
             <p class="reading-passage" id="reading-passage"></p>
             <div class="reading-questions" id="reading-questions"></div>
@@ -280,6 +296,7 @@
             <div id="tryout-active" hidden>
               <div class="tryout-hud">
                 <span id="tryout-progress">Question 1 / 10</span>
+                <span class="sync-badge" id="tryout-models-used" hidden></span>
                 <span class="timer-pill" id="tryout-timer">05:00</span>
               </div>
               <div id="tryout-questions-container"></div>
@@ -309,6 +326,31 @@
     </main>
   </div>
 
+  <div class="guide-modal" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
+    <div class="guide-modal-backdrop" data-close-auth></div>
+    <section class="guide-modal-card auth-modal-card">
+      <button type="button" class="guide-modal-close" aria-label="Close account dialog" data-close-auth>×</button>
+      <h2 id="auth-modal-title" data-i18n="authTitle">Account</h2>
+      <p id="auth-account-status" role="status"></p>
+      <div id="auth-form-panel">
+        <button type="button" class="btn-secondary auth-google-button" id="btn-google-signin" data-i18n="authGoogle">Continue with Google</button>
+        <div class="auth-divider"><span data-i18n="authOrEmail">or use email</span></div>
+        <form id="auth-email-form" class="auth-email-form">
+          <label for="auth-email" data-i18n="authEmail">Email</label>
+          <input id="auth-email" type="email" autocomplete="email" required maxlength="254" />
+          <label for="auth-password" data-i18n="authPassword">Password</label>
+          <input id="auth-password" type="password" autocomplete="current-password" required minlength="6" />
+          <button type="submit" class="btn-primary" id="btn-email-auth" data-i18n="authSignIn">Sign in</button>
+        </form>
+        <button type="button" class="btn-link auth-mode-toggle" id="btn-auth-mode" data-i18n="authCreateAccount">Create an account</button>
+      </div>
+      <div id="auth-signed-in-panel" hidden>
+        <button type="button" class="btn-secondary" id="btn-sign-out" data-i18n="authSignOut">Sign out</button>
+      </div>
+      <p class="auth-message" id="auth-message" role="alert" hidden></p>
+    </section>
+  </div>
+
   <div class="guide-modal" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title" hidden>
     <div class="guide-modal-backdrop" data-close-guide></div>
     <div class="guide-modal-card">
@@ -322,6 +364,20 @@
 
   <script src="galaxy.js"></script>
   <script src="icons.js"></script>
+  <!-- Guide & Mission Pop-up Modal -->
+  <div class="modal-backdrop" id="guide-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h3 id="modal-title">Panduan</h3>
+        <button class="mini-btn" id="btn-close-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer">
+        <button class="btn-primary" id="btn-modal-ok">Mengerti!</button>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
   <script src="ui-enhance.js"></script>
 </body>

@@ -5,8 +5,10 @@ const crypto = require('crypto');
 
 function getSigningSecret() {
   if (process.env.TRYOUT_SECRET) return process.env.TRYOUT_SECRET;
-  const apiKey = process.env.GEMINI_API_KEY || 'local-dev-fallback-secret';
-  return crypto.createHash('sha256').update(`tryout-signing:${apiKey}`).digest('hex');
+  const providerKey = process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || 'local-dev-fallback-secret';
+  return crypto.createHash('sha256')
+    .update(`tryout-signing:${providerKey}`)
+    .digest('hex');
 }
 
 function hashQuestion(questionText) {
@@ -44,23 +46,17 @@ function calculateRankTier(score) {
   return 'Bronze';
 }
 
-async function generateQuestionsFromGemini(seenHashes = [], seed = '') {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error('MISSING_API_KEY');
-  }
+function buildQuestionPrompt(count, seed, seenQuestions) {
+  const exclusions = seenQuestions.length
+    ? JSON.stringify(seenQuestions.slice(-30))
+    : '[]';
+  return `Generate exactly ${count} fresh, challenging English & IELTS multiple-choice questions for Indonesian learners.
+Unique generation seed: ${seed}
+Do not repeat or lightly rephrase any question in this exclusion list: ${exclusions}
+Vary topics across irregular verbs and tenses, IELTS vocabulary/collocations, grammar and sentence structure, and short reading comprehension.
+Every question must have four distinct options and exactly one correct answer. Keep explanations accurate and concise.
 
-  const prompt = `Generate exactly 10 unique, challenging English & IELTS multiple-choice questions for Indonesian learners.
-Random Seed: ${seed}
-Avoid repeating common cliché questions; vary topics across:
-- Irregular Verbs (V1-V2-V3) & Tenses (3 questions)
-- IELTS Academic Vocabulary & Collocations (3 questions)
-- Grammar Error Spotting & Sentence Structure (2 questions)
-- Short Reading Comprehension / True-False-Not Given style (2 questions)
-
-Seen question hashes count to avoid: ${seenHashes.length}. Make every question fresh and distinct.
-
-Return ONLY valid JSON with this exact structure (no markdown):
+Return ONLY valid JSON with this structure (no markdown):
 {
   "questions": [
     {
@@ -68,61 +64,169 @@ Return ONLY valid JSON with this exact structure (no markdown):
       "question": "Clear question text in English",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "correct_index": 0,
-      "explanation_id": "Penjelasan singkat dalam Bahasa Indonesia mengapa jawaban ini benar.",
-      "explanation_en": "Brief explanation in English why this answer is correct."
+      "explanation_id": "Penjelasan singkat dalam Bahasa Indonesia.",
+      "explanation_en": "Brief explanation in English."
     }
   ]
 }`;
+}
 
-  const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
-  let lastErr = null;
+function parseGeneratedQuestions(rawText) {
+  const cleaned = String(rawText || '')
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+  const parsed = JSON.parse(cleaned);
+  if (!Array.isArray(parsed.questions)) throw new Error('INVALID_QUESTIONS_FORMAT');
 
-  for (const model of models) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(15000),
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.95,
-          maxOutputTokens: 3000,
-          responseMimeType: 'application/json'
-        }
-      })
-    });
+  return parsed.questions.map((item) => {
+    if (!item || typeof item.question !== 'string' || !Array.isArray(item.options)) return null;
+    const options = item.options.slice(0, 4).map((option) => String(option || '').trim());
+    const correctIndex = Number(item.correct_index);
+    if (
+      item.question.trim().length < 8 ||
+      options.length !== 4 ||
+      options.some((option) => !option) ||
+      !Number.isInteger(correctIndex) ||
+      correctIndex < 0 ||
+      correctIndex > 3
+    ) return null;
 
-    if (response.status === 503 || response.status === 429) {
-      lastErr = new Error(`GEMINI_HTTP_${response.status}`);
-      await new Promise((r) => setTimeout(r, 450));
-      continue;
-    }
+    return {
+      category: String(item.category || 'English').slice(0, 40),
+      question: item.question.trim().slice(0, 500),
+      options,
+      correct_index: correctIndex,
+      explanation_id: String(item.explanation_id || '').slice(0, 500),
+      explanation_en: String(item.explanation_en || '').slice(0, 500)
+    };
+  }).filter(Boolean);
+}
 
-    if (!response.ok) {
-      const errText = await response.text();
-      lastErr = new Error(`GEMINI_HTTP_${response.status}: ${errText.slice(0, 300)}`);
-      if (response.status === 404) continue;
-      throw lastErr;
-    }
+async function generateQuestionsFromGemini({ count, seed, seenQuestions }) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  const model = (process.env.GEMINI_MODELS || 'gemini-3.8-flash,gemini-3.5-flash-lite')
+    .split(',')[0].trim();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: buildQuestionPrompt(count, seed, seenQuestions) }] }],
+      generationConfig: {
+        temperature: 1.1,
+        maxOutputTokens: 3000,
+        responseMimeType: 'application/json'
+      }
+    })
+  });
+  if (!response.ok) throw new Error(`Google Gemini returned HTTP ${response.status} for ${model}.`);
+  const data = await response.json();
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  return { provider: 'gemini', model, questions: parseGeneratedQuestions(rawText).slice(0, count) };
+}
 
-    const data = await response.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      lastErr = new Error('EMPTY_GEMINI_RESPONSE');
-      continue;
-    }
+async function generateQuestionsFromGroq({ count, seed, seenQuestions }) {
+  const model = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${process.env.GROQ_API_KEY}`
+    },
+    signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'user', content: buildQuestionPrompt(count, seed, seenQuestions) }],
+      temperature: 1,
+      max_tokens: 3000,
+      response_format: { type: 'json_object' }
+    })
+  });
+  if (!response.ok) throw new Error(`Groq returned HTTP ${response.status} for ${model}.`);
+  const data = await response.json();
+  const rawText = data?.choices?.[0]?.message?.content;
+  return { provider: 'groq', model, questions: parseGeneratedQuestions(rawText).slice(0, count) };
+}
 
-    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
-    const parsed = JSON.parse(cleaned);
-    if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
-      lastErr = new Error('INVALID_QUESTIONS_FORMAT');
-      continue;
-    }
-    return parsed.questions.slice(0, 10);
+function shuffleQuestions(questions) {
+  const shuffled = questions.slice();
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+async function generateFreshQuestions({ seenHashes, seenQuestions, seed }) {
+  const providers = [];
+  if (process.env.GEMINI_API_KEY) providers.push(generateQuestionsFromGemini);
+  if (process.env.GROQ_API_KEY) providers.push(generateQuestionsFromGroq);
+  if (providers.length === 0) {
+    const err = new Error('NO_GENERATION_PROVIDERS');
+    err.code = 'NO_GENERATION_PROVIDERS';
+    throw err;
   }
 
-  throw lastErr || new Error('ALL_MODELS_FAILED');
+  const initialCount = providers.length > 1 ? 5 : 10;
+  const firstRound = await Promise.allSettled(providers.map((generate, index) => generate({
+    count: initialCount,
+    seed: `${seed}-${index}`,
+    seenQuestions
+  })));
+  const successful = firstRound
+    .filter((result) => result.status === 'fulfilled' && result.value.questions.length > 0)
+    .map((result) => result.value);
+
+  if (successful.length === 0) {
+    const err = new Error('ALL_QUESTION_MODELS_FAILED');
+    err.cause = firstRound.find((result) => result.status === 'rejected')?.reason;
+    throw err;
+  }
+
+  const seen = new Set(seenHashes);
+  const uniqueQuestions = [];
+  const addFreshQuestions = (batches) => {
+    for (const batch of batches) {
+      for (const question of batch.questions) {
+        const hash = hashQuestion(question.question);
+        if (seen.has(hash)) continue;
+        seen.add(hash);
+        uniqueQuestions.push({ ...question, hash, provider: batch.provider });
+      }
+    }
+  };
+  addFreshQuestions(successful);
+
+  const successfulProviders = successful.map((batch) => (
+    batch.provider === 'gemini' ? generateQuestionsFromGemini : generateQuestionsFromGroq
+  ));
+  if (uniqueQuestions.length < 10) {
+    const exclusionList = [...seenQuestions, ...uniqueQuestions.map((question) => question.question)];
+    const countPerProvider = Math.max(1, Math.ceil((10 - uniqueQuestions.length) / successfulProviders.length));
+    const secondRound = await Promise.allSettled(successfulProviders.map((generate, index) => generate({
+      count: countPerProvider,
+      seed: `${seed}-fresh-${index}`,
+      seenQuestions: exclusionList
+    })));
+    const moreSuccessful = secondRound
+      .filter((result) => result.status === 'fulfilled')
+      .map((result) => result.value);
+    addFreshQuestions(moreSuccessful);
+  }
+
+  if (uniqueQuestions.length < 10) {
+    const err = new Error('NOT_ENOUGH_UNIQUE_QUESTIONS');
+    err.code = 'NOT_ENOUGH_UNIQUE_QUESTIONS';
+    throw err;
+  }
+
+  return {
+    questions: shuffleQuestions(uniqueQuestions).slice(0, 10),
+    modelsUsed: Array.from(new Set(uniqueQuestions.map((question) => question.provider)))
+  };
 }
 
 module.exports = async function handler(req, res) {
@@ -135,30 +239,18 @@ module.exports = async function handler(req, res) {
     const action = body.action;
 
     if (action === 'start') {
-      const seenHashes = Array.isArray(body.seen_question_hashes) ? body.seen_question_hashes.slice(-100) : [];
-      const seed = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-
-      const rawQuestions = await generateQuestionsFromGemini(seenHashes, seed);
-
-      // Filter out any accidental duplicates against seenHashes
-      const seenSet = new Set(seenHashes);
-      const uniqueQuestions = [];
-      for (const q of rawQuestions) {
-        const qHash = hashQuestion(q.question);
-        if (!seenSet.has(qHash)) {
-          seenSet.add(qHash);
-          uniqueQuestions.push({ ...q, hash: qHash });
-        }
-      }
-
-      // If filtering left fewer than 10, include remaining from rawQuestions to ensure full 10
-      for (const q of rawQuestions) {
-        if (uniqueQuestions.length >= 10) break;
-        const qHash = hashQuestion(q.question);
-        if (!uniqueQuestions.some((uq) => uq.hash === qHash)) {
-          uniqueQuestions.push({ ...q, hash: qHash });
-        }
-      }
+      const seenHashes = Array.isArray(body.seen_question_hashes)
+        ? body.seen_question_hashes.filter((hash) => typeof hash === 'string' && /^[a-f0-9]{16}$/i.test(hash)).slice(-200)
+        : [];
+      const seenQuestions = Array.isArray(body.seen_questions)
+        ? body.seen_questions
+          .filter((question) => typeof question === 'string' && question.trim())
+          .slice(-30)
+          .map((question) => question.trim().slice(0, 220))
+        : [];
+      const seed = `${Date.now()}-${crypto.randomBytes(12).toString('hex')}`;
+      const generated = await generateFreshQuestions({ seenHashes, seenQuestions, seed });
+      const uniqueQuestions = generated.questions;
 
       // Strip answers & explanations before sending to browser (Anti-Cheat)
       const clientQuestions = uniqueQuestions.map((q, idx) => ({
@@ -184,6 +276,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         session_token: sessionToken,
         questions: clientQuestions,
+        models_used: generated.modelsUsed,
         time_limit_seconds: 300
       });
     }
@@ -239,9 +332,21 @@ module.exports = async function handler(req, res) {
 
     return res.status(400).json({ error: 'Invalid action. Use "start" or "submit".' });
   } catch (err) {
-    if (err.message === 'MISSING_API_KEY') {
+    if (err.code === 'NO_GENERATION_PROVIDERS') {
       return res.status(500).json({
-        error: 'Server configuration error: GEMINI_API_KEY is not set in environment variables.'
+        error: 'Configure at least one of GEMINI_API_KEY or GROQ_API_KEY on the server to generate Ranked Tryout questions.'
+      });
+    }
+    if (err.code === 'NOT_ENOUGH_UNIQUE_QUESTIONS') {
+      return res.status(503).json({
+        error: 'The models could not create 10 new unique questions this time. Please generate another set and try again.'
+      });
+    }
+    if (err.message === 'ALL_QUESTION_MODELS_FAILED') {
+      const detail = err.cause?.message || 'Both configured question providers failed.';
+      console.error('Ranked Tryout providers failed:', detail);
+      return res.status(502).json({
+        error: `Question providers failed: ${detail} Check the configured API keys and try again.`
       });
     }
     console.error('Tryout API error:', err);

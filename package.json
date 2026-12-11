@@ -5,9 +5,12 @@
   "private": true,
   "scripts": {
     "dev": "node dev-server.js",
-    "test": "node scripts/verify.js"
+    "test": "node --test"
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "firebase": "^13.5.0"
   }
 }

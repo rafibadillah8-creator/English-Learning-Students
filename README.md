@@ -59,12 +59,19 @@ English-Learning-Students/
    ```bash
    cp .env.example .env
    ```
+   Untuk chat, konfigurasi minimal satu provider (`GEMINI_API_KEY`, `GROQ_API_KEY`, atau `OPENAI_API_KEY`). Ranked Tryout memakai Gemini dan Groq bersama-sama jika kedua key tersedia; satu provider dapat digunakan sebagai fallback. Model default Groq adalah `openai/gpt-oss-20b`; ubah `GROQ_MODEL` hanya jika ingin memakai model lain. Untuk deployment Vercel, atur key yang sama di **Project Settings → Environment Variables**. Jangan masukkan API key ke kode frontend atau commit file `.env`.
+
+   Pemilih **Voice AI** berada di samping **Model AI**. ElevenLabs menampilkan tutor Liam beserta avatarnya, sedangkan Cartesia (`CARTESIA_API_KEY`) menampilkan Milo beserta avatarnya. Mode otomatis memprioritaskan ElevenLabs, lalu Cartesia; pilihan Browser voice memakai suara perangkat. Jika permintaan TTS gagal, aplikasi menggunakan suara browser sebagai cadangan.
+
+   Untuk akun dan leaderboard global, isi konfigurasi Firebase Web App pada `FIREBASE_CONFIG` di `app.js`, aktifkan **Google** serta **Email/Password** di Firebase Authentication, dan tambahkan domain lokal/deployment ke daftar Authorized domains. Buat Firestore lalu terapkan aturan dari `firestore.rules` melalui tab **Rules** di Firebase Console, atau jalankan `firebase login` lalu `firebase deploy --only firestore:rules`. File Firebase CLI di root hanya mengonfigurasi deploy aturan Firestore, bukan Firebase Hosting. Leaderboard mensyaratkan login dan menyimpan satu skor terbaik per Firebase UID; tanpa Firebase, leaderboard hanya menampilkan data lokal lama dan tidak menerima skor baru. Key konfigurasi web Firebase memang digunakan di frontend; key model AI tetap hanya di environment server.
 
 4. **Jalankan server pengembangan**
    ```bash
    node dev-server.js
    ```
    *(Atau gunakan `npm start` / `npm run dev` sesuai skrip di `package.json`)*
+
+   Jalankan tes alur chat dan Ranked Tryout dengan `npm test`.
 
 ---
 
