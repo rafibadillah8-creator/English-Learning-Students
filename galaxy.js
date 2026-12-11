@@ -88,7 +88,7 @@
       const radius = gaussian(random) * 120;
       const angle = range(0, Math.PI * 2);
       const [x, y] = place(radius * Math.cos(angle), radius * Math.sin(angle));
-      drawDot(galaxyCtx, x, y, integer(2, 4), colorFromHsv(0.7, 0.7, 0.3));
+      drawDot(galaxyCtx, x, y, integer(2, 4), colorFromHsv(0.62, 0.6, 0.35));
     }
 
     for (let i = 0; i < 900; i++) {
@@ -105,7 +105,7 @@
           placedX,
           placedY,
           integer(2, 4),
-          colorFromHsv(0.13 - distance * 0.55, 0.7, range(0.6, 1))
+          colorFromHsv(distance < 0.4 ? 0.11 : 0.6, distance < 0.4 ? 0.75 : 0.65, range(0.6, 1))
         );
       }
     }
