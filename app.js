@@ -764,6 +764,7 @@ async function handleChatSubmit(messageText) {
   const trimmed = messageText.trim();
   if (!trimmed) return;
 
+  await voiceProvidersReady;
   state.chat_request_in_progress = true;
   const isSpam = checkIsSpam(trimmed);
   const isRetry = state.chat_retry_message === trimmed;
