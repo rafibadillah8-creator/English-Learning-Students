@@ -541,7 +541,7 @@ function appendAiBubble(data, profile = getTutorProfile(), options = {}) {
   // Collapsible Indonesian Translation & Grammar Breakdown
   const indoBox = document.createElement("div");
   indoBox.className = "indo-box";
-  indoBox.hidden = true;
+  indoBox.hidden = options.showTranslation !== true;
 
   const indoText = document.createElement("p");
   indoText.textContent = `ID · ${noEmoji(data.indo_translation || "")}`;
@@ -793,7 +793,11 @@ function renderStoredChatMessages(session) {
         grammar_tip_id: message.grammar_tip_id || "",
         current_mood: message.mood || "chill",
         provider: message.provider || ""
-      }, profile, { animate: false, scroll: false });
+      }, profile, {
+        animate: false,
+        scroll: false,
+        showTranslation: message.provider === "mission-quiz" && state.ui_language === "id"
+      });
     }
   });
   const lastAssistant = [...messages].reverse().find((message) => message.role === "model");
@@ -2150,7 +2154,7 @@ async function selectMissionQuizAnswer(question, option, choiceContainer, select
       indo_translation: result.feedback_id,
       grammar_tip_id: "💡 " + result.target_phrase + " — " + result.target_phrase_id,
       current_mood: "chill"
-    }, profile);
+    }, profile, { showTranslation: state.ui_language === "id" });
 
     const session = state.current_chat_session;
     if (session) {
@@ -2207,6 +2211,8 @@ async function selectMissionQuizAnswer(question, option, choiceContainer, select
 async function finishMissionQuiz() {
   const roleplay = state.roleplay;
   if (!roleplay?.quiz_mode || roleplay.quiz_complete || state.mission_quiz_loading) return;
+  state.mission_quiz_loading = true;
+  syncRoleplayBanner();
   const total = Number(roleplay.total_questions || 5);
   const correct = roleplay.quiz_answers.filter((answer) => answer.is_correct).length;
   const score = Math.round((correct / total) * 100);
@@ -2245,6 +2251,7 @@ async function finishMissionQuiz() {
     grammar_tip_id: "",
     current_mood: "chill"
   }, getTutorProfileById(state.current_chat_session?.tutor_id || getTutorProfile().id));
+  state.mission_quiz_loading = false;
   syncRoleplayBanner();
 }
 
