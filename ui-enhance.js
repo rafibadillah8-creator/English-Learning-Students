@@ -3,13 +3,31 @@
 (function () {
   'use strict';
   const root = document.documentElement;
+  const shell = document.querySelector('.app-shell');
   const sidebar = document.getElementById('app-sidebar');
+  const expandToggle = document.getElementById('sidebar-expand-toggle');
   const nav = document.getElementById('tab-nav');
   const toggle = document.getElementById('nav-toggle');
   const toggleLabel = document.getElementById('nav-toggle-label');
   const backdrop = document.getElementById('sidebar-backdrop');
   if (!nav) return;
   root.classList.add('js-nav');
+
+  // Desktop sidebar starts as an icon rail; the three-dot control reveals labels.
+  function setSidebarExpanded(expanded) {
+    if (shell) shell.classList.toggle('sidebar-expanded', expanded);
+    if (expandToggle) {
+      expandToggle.setAttribute('aria-expanded', String(expanded));
+      expandToggle.setAttribute('aria-label', expanded ? 'Collapse sidebar' : 'Expand sidebar');
+      expandToggle.title = expanded ? 'Collapse sidebar' : 'Expand sidebar';
+    }
+  }
+  setSidebarExpanded(false);
+  if (expandToggle) {
+    expandToggle.addEventListener('click', () => {
+      setSidebarExpanded(!(shell && shell.classList.contains('sidebar-expanded')));
+    });
+  }
 
   const tabs = () => Array.from(nav.querySelectorAll('.tab-btn'));
 
