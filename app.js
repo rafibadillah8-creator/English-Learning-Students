@@ -795,18 +795,115 @@ async function loadVoiceProviders() {
 
 async function callChatApi(payload) {
   await voiceProvidersReady;
-  const res = await fetch("/api/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ...payload,
-      provider: state.ai_provider,
-      assistant_name: getTutorProfile().name
-    })
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Chat API error");
+  let res;
+  try {
+    res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...payload,
+        provider: state.ai_provider,
+        assistant_name: getTutorProfile().name
+      })
+    });
+  } catch (cause) {
+    const error = new Error("NETWORK_ERROR");
+    error.code = "NETWORK_ERROR";
+    error.cause = cause;
+    throw error;
+  }
+
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    const error = new Error(data.error || "AI_REQUEST_FAILED");
+    error.status = res.status;
+    error.code = data.code || (
+      res.status === 429 ? "AI_RATE_LIMITED" :
+      res.status === 504 ? "AI_TIMEOUT" :
+      res.status >= 500 ? "AI_PROVIDER_UNAVAILABLE" :
+      "AI_REQUEST_REJECTED"
+    );
+    throw error;
+  }
   return data;
+}
+
+function getChatErrorCopy(error) {
+  const code = error?.code || "";
+  const status = Number(error?.status || 0);
+  const online = typeof navigator === "undefined" ? true : navigator.onLine;
+
+  if (!online || code === "NETWORK_ERROR" || error?.name === "TypeError") {
+    return state.ui_language === "id"
+      ? { title: "Koneksi terputus", message: "ELS belum bisa terhubung ke layanan AI. Periksa koneksi internetmu, lalu coba lagi." }
+      : { title: "Connection interrupted", message: "ELS couldn't reach the AI service. Check your internet connection, then try again." };
+  }
+  if (code === "AI_NOT_CONFIGURED" || code === "PROVIDER_NOT_CONFIGURED") {
+    return state.ui_language === "id"
+      ? { title: "Model AI belum tersedia", message: "Provider yang dipilih belum siap digunakan. Pilih provider lain atau gunakan mode Otomatis." }
+      : { title: "AI model unavailable", message: "The selected provider isn't ready. Choose another provider or use Auto mode." };
+  }
+  if (code === "AI_RATE_LIMITED" || status === 429) {
+    return state.ui_language === "id"
+      ? { title: "Layanan sedang sibuk", message: "Terlalu banyak permintaan dalam waktu singkat. Tunggu sebentar, lalu coba lagi." }
+      : { title: "The service is busy", message: "There are too many requests right now. Wait a moment, then try again." };
+  }
+  if (code === "AI_TIMEOUT" || status === 504) {
+    return state.ui_language === "id"
+      ? { title: "Respons terlalu lama", message: "Layanan AI belum merespons. Coba lagi atau pilih provider AI yang lain." }
+      : { title: "The response took too long", message: "The AI service hasn't responded yet. Retry or choose another provider." };
+  }
+  if (code === "AI_PROVIDER_AUTH" || code === "AI_MODEL_UNAVAILABLE") {
+    return state.ui_language === "id"
+      ? { title: "Provider AI tidak dapat diakses", message: "Provider atau model ini sedang tidak tersedia. Pilih provider lain atau gunakan mode Otomatis." }
+      : { title: "AI provider unavailable", message: "This provider or model can't be reached right now. Choose another provider or use Auto mode." };
+  }
+  if (code === "AI_REQUEST_REJECTED" || status === 400) {
+    return state.ui_language === "id"
+      ? { title: "Pesan belum dapat diproses", message: "Coba kirim ulang dengan kalimat yang lebih singkat atau ubah pilihan model AI." }
+      : { title: "The message couldn't be processed", message: "Try a shorter message or choose a different AI model." };
+  }
+  return state.ui_language === "id"
+    ? { title: "Ada gangguan sementara", message: "Tutor AI belum bisa membalas saat ini. Coba ulangi, atau ganti provider jika masalah berlanjut." }
+    : { title: "A temporary issue occurred", message: "Your AI tutor can't reply right now. Retry, or switch providers if the issue continues." };
+}
+
+function appendChatErrorNotice(error, retryMessage) {
+  const box = document.getElementById("chat-messages");
+  const copy = getChatErrorCopy(error);
+  const row = document.createElement("div");
+  row.className = "msg msg-ai msg-error";
+
+  const content = document.createElement("div");
+  content.className = "msg-content msg-error-content";
+
+  const heading = document.createElement("div");
+  heading.className = "msg-ai-header";
+  heading.textContent = `${getTutorProfile().name} • ${copy.title}`;
+
+  const message = document.createElement("p");
+  message.textContent = copy.message;
+
+  const actions = document.createElement("div");
+  actions.className = "msg-actions";
+
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.className = "mini-btn retry-chat-btn";
+  retry.textContent = state.ui_language === "id" ? "↻ Coba lagi" : "↻ Try again";
+  retry.addEventListener("click", () => handleChatSubmit(retryMessage));
+
+  actions.appendChild(retry);
+  content.append(heading, message, actions);
+  row.append(createTutorAvatarElement(), content);
+  box.appendChild(row);
+  animateChatMessage(row);
+  box.scrollTop = box.scrollHeight;
 }
 
 async function handleChatSubmit(messageText) {
@@ -818,6 +915,7 @@ async function handleChatSubmit(messageText) {
   state.chat_request_in_progress = true;
   const isSpam = checkIsSpam(trimmed);
   const isRetry = state.chat_retry_message === trimmed;
+  if (isRetry) document.querySelectorAll("#chat-messages .msg-error").forEach((notice) => notice.remove());
   if (!isRetry) appendUserBubble(trimmed);
 
   const sendBtn = document.getElementById("btn-send-chat");
@@ -877,14 +975,7 @@ async function handleChatSubmit(messageText) {
   } catch (err) {
     state.chat_retry_message = trimmed;
     if (!chatInput.value.trim()) chatInput.value = trimmed;
-    appendAiBubble({
-      english_reply: `Oops! Connection error: ${err.message}`,
-      indo_translation: `Ups! Terjadi kesalahan koneksi: ${err.message}`,
-      grammar_tip_id: state.ui_language === "id"
-        ? "💡 Jika kuota provider habis, pilih provider lain. Provider harus memiliki API key di server."
-        : "💡 If a provider runs out of quota, choose another one. Providers need an API key configured on the server.",
-      current_mood: state.active_mood
-    });
+    appendChatErrorNotice(err, trimmed);
   } finally {
     typingEl.remove();
     state.chat_request_in_progress = false;
