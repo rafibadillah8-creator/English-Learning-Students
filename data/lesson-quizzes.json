@@ -1,0 +1,944 @@
+{
+  "coffee-shop": [
+    {
+      "prompt_en": "Hi there! Welcome to Brew & Co. What can I get started for you today?",
+      "prompt_id": "Hai! Selamat datang di Brew & Co. Mau pesan apa hari ini?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I'd like a medium iced latte with oat milk, please.",
+          "text_id": "Saya ingin iced latte ukuran medium dengan susu oat."
+        },
+        {
+          "id": "B",
+          "text": "I liking medium latte and oats.",
+          "text_id": "Kalimat ini tidak tepat secara tata bahasa."
+        },
+        {
+          "id": "C",
+          "text": "Give me latte. Now.",
+          "text_id": "Terdengar terlalu kasar untuk memesan."
+        },
+        {
+          "id": "D",
+          "text": "I am want drink milk coffee.",
+          "text_id": "Susunan kata dan bentuk verb tidak tepat."
+        }
+      ],
+      "correct_option": "A",
+      "explanation_en": "“I'd like...” is a polite way to order. Put the drink size and milk preference after the drink name.",
+      "explanation_id": "“I'd like...” adalah cara sopan untuk memesan. Sebutkan ukuran minuman dan pilihan susu setelah nama minuman.",
+      "target_phrase": "I'd like...",
+      "target_phrase_id": "Saya ingin... (lebih sopan daripada “I want...”)."
+    },
+    {
+      "prompt_en": "Would you like a pastry with your drink?",
+      "prompt_id": "Mau sekalian pesan kue untuk menemani minumanmu?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I am a pastry, thank you.",
+          "text_id": "Saya adalah kue, terima kasih."
+        },
+        {
+          "id": "B",
+          "text": "Yes, could I get a cheesecake, please?",
+          "text_id": "Ya, boleh saya pesan cheesecake?"
+        },
+        {
+          "id": "C",
+          "text": "Yesterday I cheesecake.",
+          "text_id": "Susunan kata ini tidak membentuk jawaban yang benar."
+        },
+        {
+          "id": "D",
+          "text": "No, I would like a cheesecake.",
+          "text_id": "Jawabannya bertentangan: menolak tetapi memesan cheesecake."
+        }
+      ],
+      "correct_option": "B",
+      "explanation_en": "“Could I get...?” is a natural, polite way to add an item to your order. “A cheesecake” is one whole item.",
+      "explanation_id": "“Could I get...?” adalah cara alami dan sopan untuk menambahkan pesanan. Gunakan “a cheesecake” untuk satu potong/satuan kue.",
+      "target_phrase": "Could I get a cheesecake, please?",
+      "target_phrase_id": "Boleh saya pesan cheesecake?"
+    },
+    {
+      "prompt_en": "Which type of milk would you prefer: regular milk or oat milk?",
+      "prompt_id": "Kamu mau susu biasa atau susu oat?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I prefered oat milk yesterday.",
+          "text_id": "Saya lebih memilih susu oat kemarin."
+        },
+        {
+          "id": "B",
+          "text": "Oat milk is I want.",
+          "text_id": "Susunan kalimat ini tidak tepat."
+        },
+        {
+          "id": "C",
+          "text": "Could I have oat milk, please?",
+          "text_id": "Boleh saya minta susu oat?"
+        },
+        {
+          "id": "D",
+          "text": "I can oat the milk.",
+          "text_id": "Kata kerja dan objek tidak digunakan dengan benar."
+        }
+      ],
+      "correct_option": "C",
+      "explanation_en": "“Could I have...?” is a polite request. Use it to specify a preference clearly.",
+      "explanation_id": "“Could I have...?” digunakan untuk meminta sesuatu dengan sopan dan menyampaikan pilihanmu dengan jelas.",
+      "target_phrase": "Could I have oat milk, please?",
+      "target_phrase_id": "Boleh saya minta susu oat?"
+    },
+    {
+      "prompt_en": "How would you like to pay today?",
+      "prompt_id": "Hari ini kamu ingin membayar dengan cara apa?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I payed by card yesterday tomorrow.",
+          "text_id": "Keterangan waktunya saling bertentangan."
+        },
+        {
+          "id": "B",
+          "text": "My card is paying me.",
+          "text_id": "Subjek dan maknanya terbalik."
+        },
+        {
+          "id": "C",
+          "text": "I want pay card.",
+          "text_id": "Setelah “want” perlu “to” sebelum verb."
+        },
+        {
+          "id": "D",
+          "text": "Can I tap to pay with my card?",
+          "text_id": "Bolehkah saya membayar dengan menempelkan kartu?"
+        }
+      ],
+      "correct_option": "D",
+      "explanation_en": "“Can I tap to pay...?” is a natural question when you want to use contactless card payment.",
+      "explanation_id": "“Can I tap to pay...?” adalah pertanyaan alami ketika ingin membayar menggunakan kartu contactless.",
+      "target_phrase": "Tap to pay",
+      "target_phrase_id": "Membayar dengan menempelkan kartu."
+    },
+    {
+      "prompt_en": "Is that for here or to go?",
+      "prompt_id": "Pesanannya untuk diminum di sini atau dibawa pulang?",
+      "options": [
+        {
+          "id": "A",
+          "text": "To go, please.",
+          "text_id": "Dibawa pulang, ya."
+        },
+        {
+          "id": "B",
+          "text": "I go yesterday.",
+          "text_id": "Saya pergi kemarin."
+        },
+        {
+          "id": "C",
+          "text": "For here is yesterday.",
+          "text_id": "Keterangan waktunya tidak sesuai konteks."
+        },
+        {
+          "id": "D",
+          "text": "I am going the coffee.",
+          "text_id": "Kata kerja dan objek tidak digunakan dengan benar."
+        }
+      ],
+      "correct_option": "A",
+      "explanation_en": "“To go” means takeaway. “For here” means you will stay and have your order at the café.",
+      "explanation_id": "“To go” berarti dibawa pulang, sedangkan “for here” berarti dinikmati di tempat.",
+      "target_phrase": "For here or to go?",
+      "target_phrase_id": "Makan/minum di tempat atau dibawa pulang?"
+    }
+  ],
+  "airport-travel": [
+    {
+      "prompt_en": "Good morning. Are you checking any bags today?",
+      "prompt_id": "Selamat pagi. Apakah kamu akan memasukkan bagasi hari ini?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I am check one suitcase.",
+          "text_id": "Bentuk verb setelah “am” tidak tepat."
+        },
+        {
+          "id": "B",
+          "text": "Yes, I'd like to check in one suitcase.",
+          "text_id": "Ya, saya ingin memasukkan satu koper sebagai bagasi."
+        },
+        {
+          "id": "C",
+          "text": "My suitcase is checking me.",
+          "text_id": "Subjek dan objeknya terbalik."
+        },
+        {
+          "id": "D",
+          "text": "I have one seat suitcase.",
+          "text_id": "Pilihan katanya tidak sesuai konteks."
+        }
+      ],
+      "correct_option": "B",
+      "explanation_en": "“I'd like to check in...” is a polite way to tell the agent you want to check a bag.",
+      "explanation_id": "“I'd like to check in...” adalah cara sopan untuk memberi tahu petugas bahwa kamu ingin memasukkan bagasi.",
+      "target_phrase": "Check in one suitcase",
+      "target_phrase_id": "Memasukkan satu koper sebagai bagasi."
+    },
+    {
+      "prompt_en": "Do you have a seat preference?",
+      "prompt_id": "Apakah kamu punya pilihan tempat duduk?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I prefer sit window.",
+          "text_id": "Susunan kata belum tepat."
+        },
+        {
+          "id": "B",
+          "text": "I am a window seat.",
+          "text_id": "Kamu bukan tempat duduk."
+        },
+        {
+          "id": "C",
+          "text": "Could I have a window seat, please?",
+          "text_id": "Bolehkah saya mendapat kursi dekat jendela?"
+        },
+        {
+          "id": "D",
+          "text": "The window is sitting me.",
+          "text_id": "Maknanya tidak sesuai."
+        }
+      ],
+      "correct_option": "C",
+      "explanation_en": "“Could I have...?” makes a polite request. A “window seat” is next to the aircraft window.",
+      "explanation_id": "“Could I have...?” membuat permintaan terdengar sopan. “Window seat” adalah kursi di dekat jendela pesawat.",
+      "target_phrase": "Window seat",
+      "target_phrase_id": "Kursi dekat jendela."
+    },
+    {
+      "prompt_en": "What is the purpose of your visit?",
+      "prompt_id": "Apa tujuan perjalananmu?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I'm here on vacation.",
+          "text_id": "Saya datang untuk berlibur."
+        },
+        {
+          "id": "B",
+          "text": "I am a vacation.",
+          "text_id": "Saya adalah liburan."
+        },
+        {
+          "id": "C",
+          "text": "I visit for five days yesterday.",
+          "text_id": "Keterangan waktu tidak konsisten."
+        },
+        {
+          "id": "D",
+          "text": "My purpose is window seat.",
+          "text_id": "Kursi bukan tujuan perjalanan."
+        }
+      ],
+      "correct_option": "A",
+      "explanation_en": "“I'm here on vacation” is a clear, natural answer when travelling for leisure.",
+      "explanation_id": "“I'm here on vacation” adalah jawaban yang jelas dan alami ketika tujuan perjalananmu adalah liburan.",
+      "target_phrase": "I'm here on vacation.",
+      "target_phrase_id": "Saya datang untuk berlibur."
+    },
+    {
+      "prompt_en": "How long will you be staying?",
+      "prompt_id": "Berapa lama kamu akan tinggal?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I stay five days ago.",
+          "text_id": "Bentuk waktu lampau tidak sesuai pertanyaan."
+        },
+        {
+          "id": "B",
+          "text": "I am staying since five days.",
+          "text_id": "Untuk durasi, gunakan “for”."
+        },
+        {
+          "id": "C",
+          "text": "Five days I staying.",
+          "text_id": "Susunan kata belum tepat."
+        },
+        {
+          "id": "D",
+          "text": "I'm staying for five days.",
+          "text_id": "Saya akan tinggal selama lima hari."
+        }
+      ],
+      "correct_option": "D",
+      "explanation_en": "Use “for” before a duration: for five days, for two weeks, or for a month.",
+      "explanation_id": "Gunakan “for” sebelum durasi waktu, misalnya “for five days”, “for two weeks”, atau “for a month”.",
+      "target_phrase": "I'm staying for...",
+      "target_phrase_id": "Saya akan tinggal selama..."
+    },
+    {
+      "prompt_en": "Are you travelling with any carry-on luggage?",
+      "prompt_id": "Apakah kamu membawa bagasi kabin?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I carry-on yesterday.",
+          "text_id": "Kalimat belum memiliki struktur yang tepat."
+        },
+        {
+          "id": "B",
+          "text": "I only have this carry-on bag.",
+          "text_id": "Saya hanya membawa tas kabin ini."
+        },
+        {
+          "id": "C",
+          "text": "My bag is boarding pass.",
+          "text_id": "Tas dan boarding pass adalah benda yang berbeda."
+        },
+        {
+          "id": "D",
+          "text": "I am suitcase in the plane.",
+          "text_id": "Pilihan kata tidak sesuai konteks."
+        }
+      ],
+      "correct_option": "B",
+      "explanation_en": "A “carry-on bag” is luggage you bring into the aircraft cabin with you.",
+      "explanation_id": "“Carry-on bag” adalah tas yang kamu bawa masuk ke dalam kabin pesawat.",
+      "target_phrase": "Carry-on bag",
+      "target_phrase_id": "Tas kabin."
+    }
+  ],
+  "restaurant-dining": [
+    {
+      "prompt_en": "Would you like to hear today's specials, or are you ready to order?",
+      "prompt_id": "Mau mendengar menu spesial hari ini atau sudah siap memesan?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I am allergy peanuts.",
+          "text_id": "Susunan kata tidak tepat untuk menyatakan alergi."
+        },
+        {
+          "id": "B",
+          "text": "Give food without things.",
+          "text_id": "Terlalu umum dan tidak menjelaskan alergi."
+        },
+        {
+          "id": "C",
+          "text": "I'm allergic to peanuts. Does this dish contain any?",
+          "text_id": "Saya alergi kacang. Apakah hidangan ini mengandung kacang?"
+        },
+        {
+          "id": "D",
+          "text": "Peanuts are my restaurant.",
+          "text_id": "Maknanya tidak sesuai."
+        }
+      ],
+      "correct_option": "C",
+      "explanation_en": "Say “I'm allergic to...” to explain an allergy. “Does this dish contain any?” checks the ingredients politely.",
+      "explanation_id": "Gunakan “I'm allergic to...” untuk menjelaskan alergi. “Does this dish contain any?” digunakan untuk menanyakan kandungan bahan.",
+      "target_phrase": "I'm allergic to...",
+      "target_phrase_id": "Saya alergi terhadap..."
+    },
+    {
+      "prompt_en": "Of course. What would you like for your main course?",
+      "prompt_id": "Tentu. Apa yang ingin kamu pesan untuk hidangan utama?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I'd like the grilled chicken for my main course, please.",
+          "text_id": "Saya ingin ayam panggang sebagai hidangan utama."
+        },
+        {
+          "id": "B",
+          "text": "I like chicken yesterday.",
+          "text_id": "Bentuk waktu tidak sesuai konteks pemesanan."
+        },
+        {
+          "id": "C",
+          "text": "My main is the course.",
+          "text_id": "Kalimat tidak menyampaikan pesanan."
+        },
+        {
+          "id": "D",
+          "text": "I am main chicken.",
+          "text_id": "Susunan kata tidak tepat."
+        }
+      ],
+      "correct_option": "A",
+      "explanation_en": "“I'd like...” is a polite ordering phrase. “Main course” means the main dish of a meal.",
+      "explanation_id": "“I'd like...” adalah frasa sopan untuk memesan. “Main course” berarti hidangan utama.",
+      "target_phrase": "I'd like the grilled chicken...",
+      "target_phrase_id": "Saya ingin ayam panggang..."
+    },
+    {
+      "prompt_en": "Would you like a recommendation?",
+      "prompt_id": "Apakah kamu ingin rekomendasi?",
+      "options": [
+        {
+          "id": "A",
+          "text": "You recommend me food now.",
+          "text_id": "Terdengar terlalu langsung dan kurang alami."
+        },
+        {
+          "id": "B",
+          "text": "What would you recommend?",
+          "text_id": "Apa yang akan kamu rekomendasikan?"
+        },
+        {
+          "id": "C",
+          "text": "I recommendation food.",
+          "text_id": "“Recommendation” adalah noun, bukan verb."
+        },
+        {
+          "id": "D",
+          "text": "What you recommended yesterday?",
+          "text_id": "Bentuk pertanyaan dan waktunya tidak sesuai konteks."
+        }
+      ],
+      "correct_option": "B",
+      "explanation_en": "“What would you recommend?” is a natural and polite way to ask a server for suggestions.",
+      "explanation_id": "“What would you recommend?” adalah cara alami dan sopan untuk meminta saran dari pelayan.",
+      "target_phrase": "What would you recommend?",
+      "target_phrase_id": "Apa yang kamu rekomendasikan?"
+    },
+    {
+      "prompt_en": "Would you like any sauce with your meal?",
+      "prompt_id": "Apakah kamu ingin saus untuk makananmu?",
+      "options": [
+        {
+          "id": "A",
+          "text": "The sauce is allergic me.",
+          "text_id": "Susunan kata tidak tepat."
+        },
+        {
+          "id": "B",
+          "text": "I have peanut yesterday.",
+          "text_id": "Tidak menjawab pertanyaan."
+        },
+        {
+          "id": "C",
+          "text": "Peanut sauce is always safe.",
+          "text_id": "Tidak boleh mengasumsikan kandungan bahan aman."
+        },
+        {
+          "id": "D",
+          "text": "Could you check whether the sauce contains peanuts?",
+          "text_id": "Bisakah kamu memeriksa apakah sausnya mengandung kacang? "
+        }
+      ],
+      "correct_option": "D",
+      "explanation_en": "“Could you check whether...?” is a polite way to ask someone to confirm information.",
+      "explanation_id": "“Could you check whether...?” adalah cara sopan untuk meminta seseorang memastikan suatu informasi.",
+      "target_phrase": "Could you check whether...?",
+      "target_phrase_id": "Bisakah kamu memeriksa apakah...?"
+    },
+    {
+      "prompt_en": "Was everything alright with your meal? Would you like the bill?",
+      "prompt_id": "Apakah makanannya sesuai? Apakah kamu ingin tagihannya?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Could we get the bill, please?",
+          "text_id": "Bolehkah kami meminta tagihannya?"
+        },
+        {
+          "id": "B",
+          "text": "We are bill now.",
+          "text_id": "Kalimat tidak menyatakan permintaan."
+        },
+        {
+          "id": "C",
+          "text": "Give us money paper.",
+          "text_id": "Tidak alami dan terdengar kasar."
+        },
+        {
+          "id": "D",
+          "text": "We got the bill tomorrow.",
+          "text_id": "Keterangan waktu tidak sesuai."
+        }
+      ],
+      "correct_option": "A",
+      "explanation_en": "“Could we get the bill, please?” is a polite way to ask for the check at the end of a meal.",
+      "explanation_id": "“Could we get the bill, please?” adalah cara sopan meminta tagihan di akhir makan.",
+      "target_phrase": "Could we get the bill, please?",
+      "target_phrase_id": "Bolehkah kami meminta tagihannya?"
+    }
+  ],
+  "doctor-visit": [
+    {
+      "prompt_en": "Hello. What seems to be troubling you today?",
+      "prompt_id": "Halo. Apa keluhan yang kamu rasakan hari ini?",
+      "options": [
+        {
+          "id": "A",
+          "text": "My throat sore yesterday since.",
+          "text_id": "Susunan kata dan keterangan waktu tidak tepat."
+        },
+        {
+          "id": "B",
+          "text": "I have a sore throat since yesterday.",
+          "text_id": "Bentuk tense belum tepat untuk keluhan yang masih berlangsung."
+        },
+        {
+          "id": "C",
+          "text": "I've had a sore throat since yesterday.",
+          "text_id": "Saya mengalami sakit tenggorokan sejak kemarin."
+        },
+        {
+          "id": "D",
+          "text": "I am sore throat.",
+          "text_id": "Sore throat adalah noun phrase, bukan adjective untuk diri sendiri."
+        }
+      ],
+      "correct_option": "C",
+      "explanation_en": "Use the present perfect “I've had...” with “since yesterday” for a symptom that started in the past and continues now.",
+      "explanation_id": "Gunakan present perfect “I've had...” dengan “since yesterday” untuk gejala yang mulai di masa lalu dan masih dirasakan sekarang.",
+      "target_phrase": "I've had a sore throat since...",
+      "target_phrase_id": "Saya mengalami sakit tenggorokan sejak..."
+    },
+    {
+      "prompt_en": "Do you have any other symptoms?",
+      "prompt_id": "Apakah ada gejala lain?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I also have a fever.",
+          "text_id": "Saya juga mengalami demam."
+        },
+        {
+          "id": "B",
+          "text": "I am fever yesterday.",
+          "text_id": "Susunan kata tidak tepat."
+        },
+        {
+          "id": "C",
+          "text": "My fever have me.",
+          "text_id": "Subjek dan verb tidak tepat."
+        },
+        {
+          "id": "D",
+          "text": "I also fevering.",
+          "text_id": "Pilihan kata tidak tepat."
+        }
+      ],
+      "correct_option": "A",
+      "explanation_en": "“I also have...” is a simple, natural way to add another symptom to your explanation.",
+      "explanation_id": "“I also have...” adalah cara sederhana dan alami untuk menambahkan gejala lain.",
+      "target_phrase": "I also have a fever.",
+      "target_phrase_id": "Saya juga mengalami demam."
+    },
+    {
+      "prompt_en": "When did the symptoms start?",
+      "prompt_id": "Kapan gejala-gejala tersebut mulai terasa?",
+      "options": [
+        {
+          "id": "A",
+          "text": "In yesterday.",
+          "text_id": "Gunakan “yesterday” tanpa preposisi."
+        },
+        {
+          "id": "B",
+          "text": "They started yesterday.",
+          "text_id": "Gejalanya mulai kemarin."
+        },
+        {
+          "id": "C",
+          "text": "They starting tomorrow.",
+          "text_id": "Bentuk verb dan waktunya tidak tepat."
+        },
+        {
+          "id": "D",
+          "text": "Since one yesterday ago.",
+          "text_id": "Susunan keterangan waktu tidak tepat."
+        }
+      ],
+      "correct_option": "B",
+      "explanation_en": "“They started yesterday” uses the past simple because the start time is a finished point in the past.",
+      "explanation_id": "“They started yesterday” memakai past simple karena waktu mulainya adalah titik waktu yang sudah lewat.",
+      "target_phrase": "They started yesterday.",
+      "target_phrase_id": "Gejalanya mulai kemarin."
+    },
+    {
+      "prompt_en": "I'll prescribe some medicine. How often should you take it?",
+      "prompt_id": "Saya akan meresepkan obat. Seberapa sering obat ini harus diminum?",
+      "options": [
+        {
+          "id": "A",
+          "text": "How much times I take?",
+          "text_id": "“Times” adalah countable noun, gunakan “how many”."
+        },
+        {
+          "id": "B",
+          "text": "When many medicine?",
+          "text_id": "Susunan pertanyaan tidak tepat."
+        },
+        {
+          "id": "C",
+          "text": "How often I taking it?",
+          "text_id": "Struktur pertanyaan belum tepat."
+        },
+        {
+          "id": "D",
+          "text": "How many times a day should I take this medicine?",
+          "text_id": "Berapa kali sehari saya harus minum obat ini?"
+        }
+      ],
+      "correct_option": "D",
+      "explanation_en": "“How many times a day...?” is the natural question for asking about dosage frequency.",
+      "explanation_id": "“How many times a day...?” adalah pertanyaan alami untuk menanyakan frekuensi aturan minum obat.",
+      "target_phrase": "How many times a day...?",
+      "target_phrase_id": "Berapa kali dalam sehari...?"
+    },
+    {
+      "prompt_en": "Do you need to collect this prescription from the pharmacy?",
+      "prompt_id": "Apakah kamu perlu mengambil resep ini di apotek?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Where I take prescription?",
+          "text_id": "Susunan pertanyaan belum tepat."
+        },
+        {
+          "id": "B",
+          "text": "Where does medicine me?",
+          "text_id": "Maknanya tidak sesuai."
+        },
+        {
+          "id": "C",
+          "text": "Where can I pick up this prescription?",
+          "text_id": "Di mana saya bisa mengambil resep ini?"
+        },
+        {
+          "id": "D",
+          "text": "I am prescription pharmacy.",
+          "text_id": "Susunan kata tidak tepat."
+        }
+      ],
+      "correct_option": "C",
+      "explanation_en": "“Pick up” means to collect something. “Prescription” refers to the doctor's written medicine order.",
+      "explanation_id": "“Pick up” berarti mengambil sesuatu. “Prescription” adalah resep obat dari dokter.",
+      "target_phrase": "Pick up this prescription",
+      "target_phrase_id": "Mengambil resep ini."
+    }
+  ],
+  "job-interview": [
+    {
+      "prompt_en": "Good morning. Could you tell me a little about yourself?",
+      "prompt_id": "Selamat pagi. Bisakah kamu memperkenalkan dirimu secara singkat?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Myself Rafi and I web.",
+          "text_id": "Struktur perkenalan belum tepat."
+        },
+        {
+          "id": "B",
+          "text": "I am a junior web developer who enjoys building useful applications.",
+          "text_id": "Saya junior web developer yang senang membangun aplikasi bermanfaat."
+        },
+        {
+          "id": "C",
+          "text": "I developer yesterday.",
+          "text_id": "Kalimat tidak lengkap."
+        },
+        {
+          "id": "D",
+          "text": "I have a developer yesterday.",
+          "text_id": "Tidak menjawab perkenalan dengan jelas."
+        }
+      ],
+      "correct_option": "B",
+      "explanation_en": "A concise introduction can include your role and one relevant professional interest.",
+      "explanation_id": "Perkenalan singkat dapat memuat peranmu dan satu minat profesional yang relevan.",
+      "target_phrase": "I am a junior web developer...",
+      "target_phrase_id": "Saya seorang junior web developer..."
+    },
+    {
+      "prompt_en": "Can you describe a project you recently worked on?",
+      "prompt_id": "Bisakah kamu menceritakan proyek yang baru saja kamu kerjakan?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Last year, I build a student dashboard.",
+          "text_id": "Setelah “last year”, gunakan past simple: built."
+        },
+        {
+          "id": "B",
+          "text": "Last year, I building student dashboard.",
+          "text_id": "Bentuk verb belum tepat."
+        },
+        {
+          "id": "C",
+          "text": "Last year, I built a student dashboard.",
+          "text_id": "Tahun lalu, saya membangun dashboard siswa."
+        },
+        {
+          "id": "D",
+          "text": "Last year, I have build a student dashboard.",
+          "text_id": "Present perfect tidak digunakan dengan waktu lampau spesifik seperti “last year”."
+        }
+      ],
+      "correct_option": "C",
+      "explanation_en": "“Built” is the past simple (V2) of “build”. Use V2 with a finished time such as “last year”.",
+      "explanation_id": "“Built” adalah bentuk past simple (V2) dari “build”. Gunakan V2 dengan waktu lampau yang jelas seperti “last year”.",
+      "target_phrase": "I built...",
+      "target_phrase_id": "Saya membangun... (V2 dari build)."
+    },
+    {
+      "prompt_en": "How long have you worked in web development?",
+      "prompt_id": "Sudah berapa lama kamu bekerja di bidang web development?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I have worked on web projects for two years.",
+          "text_id": "Saya sudah mengerjakan proyek web selama dua tahun."
+        },
+        {
+          "id": "B",
+          "text": "I worked since two years.",
+          "text_id": "Gunakan “for” untuk durasi."
+        },
+        {
+          "id": "C",
+          "text": "I am work two years.",
+          "text_id": "Struktur tense tidak tepat."
+        },
+        {
+          "id": "D",
+          "text": "I have work in two years ago.",
+          "text_id": "Bentuk V3 dan keterangan waktunya tidak tepat."
+        }
+      ],
+      "correct_option": "A",
+      "explanation_en": "Use “have worked” (have + V3) with “for two years” to describe experience continuing until now.",
+      "explanation_id": "Gunakan “have worked” (have + V3) dengan “for two years” untuk pengalaman yang berlangsung hingga sekarang.",
+      "target_phrase": "I have worked... for two years.",
+      "target_phrase_id": "Saya telah bekerja... selama dua tahun."
+    },
+    {
+      "prompt_en": "What would you say is your greatest strength?",
+      "prompt_id": "Menurutmu, apa kelebihan terbesarmu?",
+      "options": [
+        {
+          "id": "A",
+          "text": "My strength are coding yesterday.",
+          "text_id": "Subject-verb agreement dan waktu tidak tepat."
+        },
+        {
+          "id": "B",
+          "text": "I strongest problem solve.",
+          "text_id": "Struktur kalimat tidak tepat."
+        },
+        {
+          "id": "C",
+          "text": "My biggest strength is I problem.",
+          "text_id": "Struktur setelah “is” belum alami."
+        },
+        {
+          "id": "D",
+          "text": "My biggest strength is problem-solving.",
+          "text_id": "Kelebihan terbesar saya adalah kemampuan memecahkan masalah."
+        }
+      ],
+      "correct_option": "D",
+      "explanation_en": "“My biggest strength is...” is a clear structure for introducing a professional strength.",
+      "explanation_id": "“My biggest strength is...” adalah struktur yang jelas untuk menyebutkan kelebihan profesional.",
+      "target_phrase": "My biggest strength is...",
+      "target_phrase_id": "Kelebihan terbesar saya adalah..."
+    },
+    {
+      "prompt_en": "How do you usually work with designers or other developers?",
+      "prompt_id": "Bagaimana biasanya kamu bekerja dengan desainer atau developer lain?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I am collaborate yesterday.",
+          "text_id": "Setelah “am” bentuk verb belum tepat."
+        },
+        {
+          "id": "B",
+          "text": "I collaborated closely with the design team.",
+          "text_id": "Saya berkolaborasi erat dengan tim desain."
+        },
+        {
+          "id": "C",
+          "text": "I collaboration the team.",
+          "text_id": "“Collaboration” adalah noun, bukan verb."
+        },
+        {
+          "id": "D",
+          "text": "The team collaborate me yesterday.",
+          "text_id": "Susunan kalimat dan bentuk waktunya tidak tepat."
+        }
+      ],
+      "correct_option": "B",
+      "explanation_en": "“Collaborated” is the past form of “collaborate”. It is useful when describing a completed teamwork example.",
+      "explanation_id": "“Collaborated” adalah bentuk lampau dari “collaborate”. Gunakan saat menceritakan contoh kerja sama yang sudah selesai.",
+      "target_phrase": "I collaborated with...",
+      "target_phrase_id": "Saya berkolaborasi dengan..."
+    }
+  ],
+  "daily-standup": [
+    {
+      "prompt_en": "Let's start with yesterday. What did you finish?",
+      "prompt_id": "Mari mulai dari pekerjaan kemarin. Apa yang sudah kamu selesaikan?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Yesterday, I fix the login bug.",
+          "text_id": "Setelah “yesterday”, gunakan V2: fixed."
+        },
+        {
+          "id": "B",
+          "text": "Yesterday, I have fix the login bug.",
+          "text_id": "Bentuk perfect belum tepat."
+        },
+        {
+          "id": "C",
+          "text": "Yesterday, I fixed the login bug.",
+          "text_id": "Kemarin, saya memperbaiki bug login."
+        },
+        {
+          "id": "D",
+          "text": "Yesterday, I fixing login bug.",
+          "text_id": "Bentuk verb belum tepat."
+        }
+      ],
+      "correct_option": "C",
+      "explanation_en": "“Fixed” is the past simple (V2) of “fix”. Use V2 for completed work yesterday.",
+      "explanation_id": "“Fixed” adalah past simple (V2) dari “fix”. Gunakan V2 untuk pekerjaan yang selesai kemarin.",
+      "target_phrase": "Yesterday, I fixed...",
+      "target_phrase_id": "Kemarin, saya menyelesaikan/memperbaiki..."
+    },
+    {
+      "prompt_en": "Great. What are you planning to work on today?",
+      "prompt_id": "Bagus. Apa yang akan kamu kerjakan hari ini?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Today, I finished unit tests yesterday.",
+          "text_id": "Waktu hari ini dan kemarin tercampur."
+        },
+        {
+          "id": "B",
+          "text": "Today, I'll finish the unit tests.",
+          "text_id": "Hari ini, saya akan menyelesaikan unit tests."
+        },
+        {
+          "id": "C",
+          "text": "Today, I will finishing unit tests.",
+          "text_id": "Setelah “will”, gunakan verb dasar."
+        },
+        {
+          "id": "D",
+          "text": "Today, I am finish the tests.",
+          "text_id": "Struktur setelah “am” belum tepat."
+        }
+      ],
+      "correct_option": "B",
+      "explanation_en": "Use “I'll” or “I'm going to” to describe a plan for today. A modal “will” is followed by the base verb.",
+      "explanation_id": "Gunakan “I'll” atau “I'm going to” untuk menyampaikan rencana hari ini. Setelah “will”, gunakan verb dasar.",
+      "target_phrase": "Today, I'll...",
+      "target_phrase_id": "Hari ini, saya akan..."
+    },
+    {
+      "prompt_en": "Is anything blocking your progress?",
+      "prompt_id": "Apakah ada sesuatu yang menghambat pekerjaanmu?",
+      "options": [
+        {
+          "id": "A",
+          "text": "My only blocker is waiting for design approval.",
+          "text_id": "Satu-satunya kendala saya adalah menunggu persetujuan desain."
+        },
+        {
+          "id": "B",
+          "text": "My blocker wait design yesterday.",
+          "text_id": "Struktur kalimat belum tepat."
+        },
+        {
+          "id": "C",
+          "text": "I am blocker the design.",
+          "text_id": "“Blocker” adalah noun, bukan verb di sini."
+        },
+        {
+          "id": "D",
+          "text": "The approval is blocking my yesterday.",
+          "text_id": "Susunan dan maknanya tidak tepat."
+        }
+      ],
+      "correct_option": "A",
+      "explanation_en": "“My only blocker is...” is a clear standup phrase for explaining what is stopping your work.",
+      "explanation_id": "“My only blocker is...” adalah frasa yang jelas untuk menjelaskan kendala yang menghambat pekerjaan.",
+      "target_phrase": "My only blocker is...",
+      "target_phrase_id": "Satu-satunya kendala saya adalah..."
+    },
+    {
+      "prompt_en": "Can you give us a quick update on the API integration?",
+      "prompt_id": "Bisa berikan update singkat tentang integrasi API?",
+      "options": [
+        {
+          "id": "A",
+          "text": "I have wrote the integration yesterday.",
+          "text_id": "Setelah “have”, gunakan V3: written."
+        },
+        {
+          "id": "B",
+          "text": "I writing the integration last night.",
+          "text_id": "Bentuk verb belum tepat."
+        },
+        {
+          "id": "C",
+          "text": "I write the integration yesterday.",
+          "text_id": "Gunakan V2 untuk kejadian kemarin."
+        },
+        {
+          "id": "D",
+          "text": "I wrapped up the API integration yesterday.",
+          "text_id": "Saya menyelesaikan integrasi API kemarin."
+        }
+      ],
+      "correct_option": "D",
+      "explanation_en": "“Wrapped up” is a natural phrasal verb meaning finished. “Yesterday” signals a completed past action.",
+      "explanation_id": "“Wrapped up” adalah phrasal verb yang berarti menyelesaikan. “Yesterday” menunjukkan aksi lampau yang sudah selesai.",
+      "target_phrase": "I wrapped up...",
+      "target_phrase_id": "Saya menyelesaikan..."
+    },
+    {
+      "prompt_en": "Could you summarize your update in one short response?",
+      "prompt_id": "Bisakah kamu merangkum update-mu dalam satu jawaban singkat?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Yesterday I fix bugs, today I will tests, and my blocker design.",
+          "text_id": "Beberapa verb dan struktur kalimat belum tepat."
+        },
+        {
+          "id": "B",
+          "text": "Yesterday I fixed the bug, today I'll write tests, and I'm blocked by design approval.",
+          "text_id": "Kemarin saya memperbaiki bug, hari ini menulis tes, dan terkendala persetujuan desain."
+        },
+        {
+          "id": "C",
+          "text": "Yesterday I have fixed, today I wrote tomorrow.",
+          "text_id": "Keterangan waktunya tidak konsisten."
+        },
+        {
+          "id": "D",
+          "text": "I am finished yesterday and today blocker.",
+          "text_id": "Struktur kalimat tidak lengkap."
+        }
+      ],
+      "correct_option": "B",
+      "explanation_en": "A good standup update separates completed work (past simple), today's plan (will + base verb), and blockers.",
+      "explanation_id": "Update standup yang baik memisahkan pekerjaan selesai (past simple), rencana hari ini (will + verb dasar), dan kendala.",
+      "target_phrase": "Yesterday I..., today I'll..., and my blocker is...",
+      "target_phrase_id": "Kemarin saya..., hari ini saya akan..., dan kendala saya adalah..."
+    }
+  ]
+}
