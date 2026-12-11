@@ -379,5 +379,25 @@
 
   <script src="app.js"></script>
   <script src="ui-enhance.js"></script>
+  <script>
+    (() => {
+      const sidebar = document.getElementById("site-top");
+      const toggle = document.getElementById("nav-toggle");
+      const closeSidebar = () => {
+        sidebar?.classList.remove("mobile-open");
+        toggle?.setAttribute("aria-expanded", "false");
+      };
+      toggle?.addEventListener("click", () => {
+        const isOpen = sidebar?.classList.toggle("mobile-open");
+        toggle.setAttribute("aria-expanded", String(Boolean(isOpen)));
+      });
+      document.querySelectorAll(".tab-btn").forEach((button) => {
+        button.addEventListener("click", closeSidebar);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") closeSidebar();
+      });
+    })();
+  </script>
 </body>
 </html>
