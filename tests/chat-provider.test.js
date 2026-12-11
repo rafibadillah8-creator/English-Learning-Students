@@ -137,8 +137,9 @@ test('Groq 404 errors identify the selected model and likely cause', async () =>
       const res = makeMockRes();
       await chatHandler(makeRequest('groq', 'test-groq-error'), res);
       assert.equal(res.statusCode, 502);
-      assert.match(res.body.error, /openai\/gpt-oss-20b/);
-      assert.match(res.body.error, /model ID or endpoint was not found/i);
+      assert.equal(res.body.code, 'AI_MODEL_UNAVAILABLE');
+      assert.doesNotMatch(res.body.error, /HTTP 404|openai\/gpt-oss-20b/i);
+      assert.match(res.body.error, /model is unavailable/i);
     }
   );
 });
@@ -184,6 +185,20 @@ test('assistant replies use the configured voice tutor name consistently', async
       assert.equal(res.body.english_reply, "Hello, I'm Milo, your tutor. Milo can help too.");
       assert.equal(res.body.indo_translation, "Halo, aku Milo, tutor kamu.");
       assert.equal(res.body.grammar_tip_id, "💡 Tanya Milo jika butuh bantuan.");
+    }
+  );
+});
+
+test('provider HTTP failures return a friendly error code without exposing provider diagnostics', async () => {
+  await withMockedProviders(
+    { GROQ_API_KEY: 'test-key' },
+    async () => makeResponse(429, { error: { message: 'quota diagnostics from upstream' } }),
+    async () => {
+      const res = makeMockRes();
+      await chatHandler(makeRequest('groq', 'test-groq-friendly-error'), res);
+      assert.equal(res.statusCode, 429);
+      assert.equal(res.body.code, 'AI_RATE_LIMITED');
+      assert.doesNotMatch(res.body.error, /HTTP 429|quota diagnostics|Groq/i);
     }
   );
 });
