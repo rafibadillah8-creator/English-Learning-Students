@@ -1,6 +1,7 @@
 // Vercel Serverless Function: /api/chat.js
 // Adaptive AI Tutor "Liam" — Auto-Mood, Anti-Spam Sarcasm, Bilingual EN/ID, V1-V3 & IELTS Grader
 
+const LESSON_SCENARIOS = require("../data/lessons.json").scenarios || [];
 const rateLimitMap = new Map();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 25;
@@ -151,9 +152,12 @@ Return ONLY valid JSON matching this exact schema (no markdown fences, no extra 
 }
 
 function buildMissionReviewInput(body) {
-  const title = String(body.mission_title || "English roleplay mission").trim().slice(0, 140);
-  const objective = String(body.mission_objective || "").trim().slice(0, 700);
-  const role = String(body.mission_role || "Conversation partner").trim().slice(0, 140);
+  const scenario = LESSON_SCENARIOS.find((item) => item.id === String(body.mission_id || ""));
+  if (!scenario) return null;
+  const uiLang = body.ui_lang === "id" ? "id" : "en";
+  const title = String(uiLang === "id" ? scenario.title_id : scenario.title_en).slice(0, 140);
+  const objective = String(uiLang === "id" ? scenario.mission_id : scenario.mission_en).slice(0, 700);
+  const role = String(scenario.role_en || "Conversation partner").slice(0, 140);
   const transcript = Array.isArray(body.transcript) ? body.transcript.slice(-24) : [];
   const entries = transcript
     .map((entry) => ({
