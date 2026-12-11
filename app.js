@@ -651,6 +651,11 @@ function upsertChatSessionSummary(session) {
     created_at: session.created_at,
     updated_at: session.updated_at,
     message_count: session.message_count || (session.messages || []).length,
+    lesson_id: session.lesson_id || null,
+    lesson_title: session.lesson_title || null,
+    lesson_mission: session.lesson_mission || null,
+    lesson_role: session.lesson_role || null,
+    lesson_starter_prompt: session.lesson_starter_prompt || null,
     lesson_quiz_mode: Boolean(session.lesson_quiz_mode),
     lesson_quiz_index: Number(session.lesson_quiz_index || 0),
     lesson_quiz_answers: Array.isArray(session.lesson_quiz_answers) ? session.lesson_quiz_answers : [],
@@ -844,7 +849,7 @@ async function loadChatSessionsForUser(user) {
 }
 
 async function openChatSession(sessionId) {
-  if (state.chat_request_in_progress || state.mission_review_in_progress) return;
+  if (state.chat_request_in_progress || state.mission_review_in_progress || state.mission_quiz_loading) return;
   const summary = state.chat_sessions.find((item) => item.id === sessionId);
   if (!summary) return;
   const openGeneration = ++state.chat_open_generation;
@@ -924,8 +929,10 @@ async function openChatSession(sessionId) {
   renderVoiceProviderOptions();
   renderChatProviderOptions();
   renderStoredChatMessages(session);
-  if (state.roleplay?.quiz_mode && !state.roleplay.quiz_complete) {
+  if (state.roleplay?.quiz_mode && !state.roleplay.quiz_complete && state.roleplay.quiz_index < state.roleplay.total_questions) {
     await loadMissionQuizQuestion(state.roleplay.quiz_index);
+  } else if (state.roleplay?.quiz_mode && !state.roleplay.quiz_complete && state.roleplay.quiz_index >= state.roleplay.total_questions) {
+    appendMissionQuizContinue(state.roleplay.quiz_index, state.roleplay.total_questions);
   } else if (state.roleplay?.quiz_mode && state.roleplay.last_review) {
     const saved = state.learning_progress[state.roleplay.id] || {};
     renderMissionReviewResult(state.roleplay.last_review, { ...saved, xp_gained: 0 });
@@ -3363,7 +3370,7 @@ document.addEventListener("DOMContentLoaded", () => {
   voiceMenu.addEventListener("click", (e) => {
     const option = e.target.closest("[data-voice-provider]");
     if (!option || option.disabled) return;
-    if (state.chat_request_in_progress || state.mission_review_in_progress) return;
+    if (state.chat_request_in_progress || state.mission_review_in_progress || state.mission_quiz_loading) return;
     const previousTutorId = getTutorProfile().id;
     state.voice_provider = option.dataset.voiceProvider;
     try {
@@ -3400,7 +3407,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Sidebar conversation history
   document.getElementById("btn-new-chat")?.addEventListener("click", () => {
-    if (state.chat_request_in_progress || state.mission_review_in_progress) return;
+    if (state.chat_request_in_progress || state.mission_review_in_progress || state.mission_quiz_loading) return;
     switchTab("tutor");
     createChatSession(getTutorProfile());
     document.getElementById("chat-input")?.focus();
