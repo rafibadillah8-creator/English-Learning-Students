@@ -1403,7 +1403,6 @@ async function handleChatSubmit(messageText) {
   const trimmed = messageText.trim();
   if (!trimmed) return;
 
-  await voiceProvidersReady;
   state.chat_request_in_progress = true;
   const profile = { ...getTutorProfile() };
   ensureActiveChatSession(profile);
@@ -1437,6 +1436,7 @@ async function handleChatSubmit(messageText) {
   chatBox.scrollTop = chatBox.scrollHeight;
 
   try {
+    await voiceProvidersReady;
     const mode = state.roleplay ? "roleplay" : "tutor";
     const roleplayContext = state.roleplay
       ? `${state.roleplay.role} — Mission: ${state.roleplay.mission}`
@@ -2137,8 +2137,11 @@ async function loadMissionQuizQuestion(questionIndex) {
     if (state.auto_speak && question.prompt_en) speakText(question.prompt_en, "en-US");
     syncRoleplayBanner();
   } catch (error) {
+    const chatBox = document.getElementById("chat-messages");
+    chatBox?.querySelectorAll('.mission-quiz-error[data-question-index="' + questionIndex + '"]').forEach((notice) => notice.remove());
     const errorRow = document.createElement("div");
     errorRow.className = "mission-quiz-error";
+    errorRow.dataset.questionIndex = String(questionIndex);
     const message = document.createElement("p");
     message.textContent = state.ui_language === "id"
       ? "Pertanyaan belum bisa dimuat. Coba lagi."
@@ -2147,9 +2150,15 @@ async function loadMissionQuizQuestion(questionIndex) {
     retry.type = "button";
     retry.className = "btn-secondary btn-sm";
     retry.textContent = state.ui_language === "id" ? "Coba lagi" : "Retry";
-    retry.addEventListener("click", () => loadMissionQuizQuestion(questionIndex));
+    retry.addEventListener("click", () => {
+      if (state.mission_quiz_loading) return;
+      retry.disabled = true;
+      retry.textContent = state.ui_language === "id" ? "Memuat..." : "Loading...";
+      void loadMissionQuizQuestion(questionIndex);
+    });
     errorRow.append(message, retry);
-    document.getElementById("chat-messages")?.appendChild(errorRow);
+    chatBox?.appendChild(errorRow);
+    if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
     console.warn("Mission quiz question failed:", { code: error?.code, status: error?.status, message: error?.message });
   } finally {
     loading.remove();
