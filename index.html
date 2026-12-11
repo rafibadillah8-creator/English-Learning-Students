@@ -31,63 +31,79 @@
     </div>
   </div>
   <div class="app-shell">
-    <!-- Sticky top area: header + navigation -->
-    <div class="site-top" id="site-top">
-    <!-- Top Header -->
-    <header class="topbar">
-      <div class="brand">
+    <!-- Mobile sidebar toggle -->
+    <button type="button" class="sidebar-toggle" id="nav-toggle" aria-expanded="false" aria-controls="app-sidebar" aria-label="Buka menu">
+      <svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+      <span id="nav-toggle-label">Menu</span>
+    </button>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-brand">
         <div class="brand-avatar" id="tutor-avatar" aria-label="Liam avatar">L</div>
-        <div>
-          <h1><span id="tutor-name">Liam</span> AI <span class="badge-free">100% Free</span></h1>
-          <p class="subtitle" data-i18n="subtitle">Platform Belajar Bahasa Inggris & IELTS Bilingual</p>
+        <div class="sidebar-brand-text">
+          <h1><span id="tutor-name">Liam</span> <span class="brand-ai">AI</span></h1>
+          <p class="subtitle" data-i18n="subtitle">English Learning Studio</p>
         </div>
       </div>
 
-      <div class="topbar-controls">
+      <p class="sidebar-section-label">Learn</p>
+      <nav class="tab-nav sidebar-nav" id="tab-nav" role="tablist" aria-label="Navigasi utama">
+        <button class="tab-btn active" data-tab="tutor" role="tab">
+          <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>
+          <span class="tab-label" data-i18n="tabTutor">AI Tutor Chat</span>
+          <span class="tab-pill">Live</span>
+        </button>
+        <button class="tab-btn" data-tab="lessons" role="tab">
+          <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+          <span class="tab-label" data-i18n="tabLessons">Lessons & Roleplay</span>
+        </button>
+        <button class="tab-btn" data-tab="verbs" role="tab">
+          <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg></span>
+          <span class="tab-label" data-i18n="tabVerbs">V1-V2-V3 Lab</span>
+        </button>
+        <button class="tab-btn" data-tab="ielts" role="tab">
+          <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></span>
+          <span class="tab-label" data-i18n="tabIelts">IELTS Prep</span>
+        </button>
+        <button class="tab-btn" data-tab="tryout" role="tab">
+          <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
+          <span class="tab-label" data-i18n="tabTryout">Ranked Tryout</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="sidebar-footer">
         <div class="mood-status" id="mood-pill" title="The tutor's tone adapts to the conversation">
           <span id="mood-emoji" aria-hidden="true"></span>
           <span id="mood-label">Friendly</span>
         </div>
-
-        <button type="button" class="btn-secondary btn-sm" id="btn-account">Sign in</button>
-
-        <!-- Bilingual UI Toggle -->
-        <button class="lang-toggle" id="lang-toggle" title="Switch UI Language">
-          <span id="lang-flag" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
-          <span id="lang-code">ID</span>
-        </button>
-
-        <!-- Auto-Speak Toggle -->
-        <button class="icon-toggle active" id="autospeak-toggle" title="Toggle Auto-Speak" aria-label="Toggle auto-speak"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
+        <div class="sidebar-actions">
+          <button type="button" class="btn-secondary btn-sm sidebar-account" id="btn-account">Sign in</button>
+          <button class="lang-toggle" id="lang-toggle" title="Switch UI Language">
+            <span id="lang-flag" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+            <span id="lang-code">ID</span>
+          </button>
+          <button class="icon-toggle active" id="autospeak-toggle" title="Toggle Auto-Speak" aria-label="Toggle auto-speak"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
+        </div>
       </div>
-    </header>
+    </aside>
 
-    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="tab-nav" aria-label="Buka menu navigasi">
-      <span class="bars" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg></span> <span id="nav-toggle-label">Menu</span>
-    </button>
-
-    <!-- 5 Navigation Tabs -->
-    <nav class="tab-nav" id="tab-nav" role="tablist" aria-label="Navigasi utama">
-      <button class="tab-btn active" data-tab="tutor" role="tab">
-        <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span> <span data-i18n="tabTutor">AI Tutor Liam</span>
-      </button>
-      <button class="tab-btn" data-tab="lessons" role="tab">
-        <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span> <span data-i18n="tabLessons">Lessons & Roleplay</span>
-      </button>
-      <button class="tab-btn" data-tab="verbs" role="tab">
-        <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg></span> <span data-i18n="tabVerbs">V1-V2-V3 Lab</span>
-      </button>
-      <button class="tab-btn" data-tab="ielts" role="tab">
-        <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg></span> <span data-i18n="tabIelts">IELTS Prep Zone</span>
-      </button>
-      <button class="tab-btn" data-tab="tryout" role="tab">
-        <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span> <span data-i18n="tabTryout">Ranked Tryout</span>
-      </button>
-    </nav>
-    </div><!-- /.site-top -->
-
-    <!-- Main Content -->
-    <main class="main-content">
+    <!-- Main workspace -->
+    <div class="workspace" id="site-top">
+      <header class="workspace-header">
+        <div class="workspace-header-left">
+          <p class="workspace-eyebrow">Liam AI ? English Learning</p>
+          <h2 class="workspace-title" id="workspace-title">AI Tutor Chat</h2>
+          <p class="workspace-subtitle" id="workspace-subtitle">Practice English naturally ? ask, chat, and get gentle corrections.</p>
+        </div>
+        <div class="workspace-header-right">
+          <span class="badge-free">100% Free</span>
+        </div>
+      </header>
+      <main class="main-content">
       <!-- TAB 1: AI TUTOR LIAM -->
       <section class="tab-panel active" id="panel-tutor">
         <div class="chat-banner" id="roleplay-banner" hidden>
@@ -339,6 +355,7 @@
         </div>
       </section>
     </main>
+    </div><!-- /.workspace -->
   </div>
 
   <div class="guide-modal" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" hidden>
@@ -378,20 +395,6 @@
   </div>
 
   <script src="icons.js"></script>
-  <!-- Guide & Mission Pop-up Modal -->
-  <div class="modal-backdrop" id="guide-modal" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div class="modal-header">
-        <h3 id="modal-title">Panduan</h3>
-        <button class="mini-btn" id="btn-close-modal" aria-label="Close">✕</button>
-      </div>
-      <div class="modal-body" id="modal-body"></div>
-      <div class="modal-footer" id="modal-footer">
-        <button class="btn-primary" id="btn-modal-ok">Mengerti!</button>
-      </div>
-    </div>
-  </div>
-
   <script src="app.js"></script>
   <script src="ui-enhance.js"></script>
 </body>

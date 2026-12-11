@@ -1,25 +1,16 @@
-/* UI enhancements: sticky header state, sliding tab indicator, mobile menu,
-   scroll-reveal. Purely additive — app.js tab logic is untouched. */
+/* UI enhancements: sidebar nav, mobile drawer, smooth reveal.
+   Purely additive ? app.js tab logic is untouched. */
 (function () {
   'use strict';
   const root = document.documentElement;
-  const top = document.getElementById('site-top');
+  const sidebar = document.getElementById('app-sidebar');
   const nav = document.getElementById('tab-nav');
   const toggle = document.getElementById('nav-toggle');
   const toggleLabel = document.getElementById('nav-toggle-label');
+  const backdrop = document.getElementById('sidebar-backdrop');
   if (!nav) return;
   root.classList.add('js-nav');
 
-  /* Sticky header: compact when scrolled */
-  const onScroll = () => top && top.classList.toggle('is-scrolled', window.scrollY > 8);
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  /* Sliding indicator */
-  const indicator = document.createElement('span');
-  indicator.className = 'nav-indicator';
-  indicator.setAttribute('aria-hidden', 'true');
-  nav.prepend(indicator);
   const tabs = () => Array.from(nav.querySelectorAll('.tab-btn'));
 
   function sync() {
@@ -30,18 +21,14 @@
       t.setAttribute('aria-selected', on ? 'true' : 'false');
       t.tabIndex = on ? 0 : -1;
     });
-    if (!active) return;
-    indicator.style.width = active.offsetWidth + 'px';
-    indicator.style.transform = 'translateX(' + active.offsetLeft + 'px)';
     if (toggleLabel) {
-      const label = active.querySelector('[data-i18n]');
+      const label = active ? active.querySelector('[data-i18n]') : null;
       toggleLabel.textContent = label ? label.textContent : 'Menu';
     }
-    if (nav.scrollWidth > nav.clientWidth) active.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   }
-  // app.js toggles .active on tab buttons; follow that (also covers language changes)
+
+  // app.js toggles .active on tab buttons; follow that
   new MutationObserver(sync).observe(nav, { attributes: true, subtree: true, attributeFilter: ['class'], characterData: true, childList: true });
-  window.addEventListener('resize', sync);
   window.addEventListener('load', sync);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
   sync();
@@ -59,21 +46,24 @@
     if (n) { e.preventDefault(); n.focus(); n.click(); }
   });
 
-  /* Mobile menu */
+  /* Mobile drawer */
   function setOpen(open) {
-    nav.classList.toggle('is-open', open);
+    if (sidebar) sidebar.classList.toggle('is-open', open);
+    if (backdrop) backdrop.classList.toggle('is-open', open);
+    document.body.classList.toggle('sidebar-open', open);
     if (!toggle) return;
     toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+    toggle.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
   }
-  if (toggle) toggle.addEventListener('click', () => setOpen(!nav.classList.contains('is-open')));
+  if (toggle) toggle.addEventListener('click', () => setOpen(!(sidebar && sidebar.classList.contains('is-open'))));
+  if (backdrop) backdrop.addEventListener('click', () => setOpen(false));
   nav.addEventListener('click', (e) => { if (e.target.closest('.tab-btn')) setOpen(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
-  window.matchMedia('(min-width: 821px)').addEventListener('change', (m) => { if (m.matches) setOpen(false); });
+  window.matchMedia('(min-width: 981px)').addEventListener('change', (m) => { if (m.matches) setOpen(false); });
 
   /* Scroll reveal (also for cards that app.js renders later) */
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  const SEL = '.lesson-card, .guide-card, .section-header, .main-content .card';
+  const SEL = '.lesson-card, .guide-card, .section-header, .main-content .card, .workspace-header';
   const io = new IntersectionObserver((entries) => {
     let n = 0;
     entries.forEach((en) => {

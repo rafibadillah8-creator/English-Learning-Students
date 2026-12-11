@@ -1800,9 +1800,24 @@ function applyLanguage(lang) {
   loadLessons();
 }
 
+const WORKSPACE_META = {
+  tutor:   { title: "AI Tutor Chat",     subtitle: "Practice English naturally ? chat with Liam and get gentle corrections.", titleId: "AI Tutor Chat", subtitleId: "Latihan Inggris alami ? ngobrol dengan Liam dan dapatkan koreksi lembut." },
+  lessons: { title: "Lessons & Roleplay", subtitle: "Pick a real-world scenario and practice with guided missions.", titleId: "Pelajaran & Roleplay", subtitleId: "Pilih skenario dunia nyata dan latihan dengan misi terpandu." },
+  verbs:   { title: "V1-V2-V3 Lab",       subtitle: "Master verb forms and fix your past-tense sentences.", titleId: "Lab V1-V2-V3", subtitleId: "Kuasai bentuk kata kerja dan perbaiki kalimat past tense-mu." },
+  ielts:   { title: "IELTS Prep",         subtitle: "Train speaking, writing, and reading with instant feedback.", titleId: "Persiapan IELTS", subtitleId: "Latih speaking, writing, dan reading dengan feedback instan." },
+  tryout:  { title: "Ranked Tryout",      subtitle: "Test your skills, earn RP, and climb the leaderboard.", titleId: "Ranked Tryout", subtitleId: "Uji kemampuanmu, kumpulkan RP, dan naik leaderboard." }
+};
+
 function switchTab(tabId) {
   document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tabId}`));
+  const meta = WORKSPACE_META[tabId];
+  const titleEl = document.getElementById("workspace-title");
+  const subEl = document.getElementById("workspace-subtitle");
+  if (meta && titleEl) titleEl.textContent = (state.ui_language === "id" ? meta.titleId : meta.title);
+  if (meta && subEl) subEl.textContent = (state.ui_language === "id" ? meta.subtitleId : meta.subtitle);
+  const main = document.querySelector(".main-content");
+  if (main) main.scrollTop = 0;
 }
 
 const SECTION_GUIDES = {
