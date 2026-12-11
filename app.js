@@ -2143,9 +2143,13 @@ async function loadMissionQuizQuestion(questionIndex) {
     errorRow.className = "mission-quiz-error";
     errorRow.dataset.questionIndex = String(questionIndex);
     const message = document.createElement("p");
+    const diagnostic = [
+      error?.code || error?.message || "UNKNOWN_ERROR",
+      error?.status ? "HTTP " + error.status : ""
+    ].filter(Boolean).join(" • ");
     message.textContent = state.ui_language === "id"
-      ? "Pertanyaan belum bisa dimuat. Coba lagi."
-      : "The question could not be loaded. Please retry.";
+      ? "Pertanyaan belum bisa dimuat. Coba lagi.\nKode: " + diagnostic
+      : "The question could not be loaded. Please retry.\nCode: " + diagnostic;
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "btn-secondary btn-sm";
