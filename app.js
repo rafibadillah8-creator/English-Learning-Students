@@ -1518,7 +1518,9 @@ function renderLessonsGrid() {
   syncStatus.className = "quest-sync-status";
   syncStatus.textContent = state.learning_progress_source === "cloud"
     ? (isId ? "Progress tersinkron ke akun Firebase." : "Progress synced to your Firebase account.")
-    : (isId ? "Progress tersimpan di browser ini. Masuk untuk sinkronisasi akun." : "Progress is saved in this browser. Sign in to sync across devices.");
+    : state.learning_progress_source === "syncing"
+      ? (isId ? "Memuat progress akun..." : "Loading account progress...")
+      : (isId ? "Progress tersimpan di browser ini. Masuk untuk sinkronisasi akun." : "Progress is saved in this browser. Sign in to sync across devices.");
   overview.append(overviewTop, overviewBottom, syncStatus);
 
   grid.textContent = "";
@@ -1558,7 +1560,7 @@ function renderLessonsGrid() {
 
     const stage = document.createElement("span");
     stage.className = "quest-stage";
-    stage.textContent = "CHAPTER " + String(index + 1).padStart(2, "0");
+    stage.textContent = (isId ? "BAB " : "CHAPTER ") + String(index + 1).padStart(2, "0");
     const title = document.createElement("h3");
     title.textContent = isId ? sc.title_id : sc.title_en;
     const desc = document.createElement("p");
@@ -1566,7 +1568,7 @@ function renderLessonsGrid() {
     desc.textContent = isId ? sc.desc_id : sc.desc_en;
     const missionLabel = document.createElement("span");
     missionLabel.className = "quest-mission-label";
-    missionLabel.textContent = "MISSION OBJECTIVE";
+    missionLabel.textContent = isId ? "OBJEKTIF MISI" : "MISSION OBJECTIVE";
     const mission = document.createElement("p");
     mission.className = "quest-mission";
     mission.textContent = isId ? sc.mission_id : sc.mission_en;
@@ -1711,10 +1713,10 @@ function renderMissionReviewResult(review, savedProgress) {
   heading.className = "mission-review-heading";
   const verdict = document.createElement("strong");
   verdict.textContent = review.status === "completed"
-    ? (isId ? "MISSION COMPLETED" : "MISSION COMPLETED")
+    ? (isId ? "MISI SELESAI" : "MISSION COMPLETED")
     : review.status === "almost"
-      ? (isId ? "ALMOST THERE" : "ALMOST THERE")
-      : (isId ? "KEEP PRACTICING" : "KEEP PRACTICING");
+      ? (isId ? "HAMPIR BERHASIL" : "ALMOST THERE")
+      : (isId ? "LANJUT LATIHAN" : "KEEP PRACTICING");
   const score = document.createElement("span");
   score.className = "mission-review-score";
   score.textContent = review.score + "/100";
@@ -1780,7 +1782,7 @@ function syncRoleplayBanner() {
   banner.hidden = false;
   document.getElementById("roleplay-banner-title").textContent = (state.roleplay.icon || "🎯") + " " + state.roleplay.title;
   document.getElementById("roleplay-banner-mission").textContent =
-    "MISSION: " + state.roleplay.mission;
+    (state.ui_language === "id" ? "MISI: " : "MISSION: ") + state.roleplay.mission;
   const studentTurns = (state.roleplay.transcript || []).filter((item) => item.role === "student" && item.text);
   if (verifyButton) {
     verifyButton.disabled = studentTurns.length === 0 || state.mission_review_in_progress || state.chat_request_in_progress;
@@ -1833,6 +1835,7 @@ async function verifyRoleplayMission() {
     };
     roleplay.last_review = review;
     const savedProgress = await recordLessonReview(roleplay.id, review);
+    review.status = savedProgress.status;
     renderMissionReviewResult(review, savedProgress);
   } catch (error) {
     if (panel) {
