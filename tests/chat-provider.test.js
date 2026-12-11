@@ -240,9 +240,7 @@ test('mission review scores evidence and returns server-controlled progression b
         req.body = {
           mode: 'mission_review',
           provider: 'groq',
-          mission_title: 'Coffee shop',
-          mission_role: 'Barista',
-          mission_objective: 'Order an iced latte, ask about a pastry, and pay by card.',
+          mission_id: 'coffee-shop',
           transcript: [
             { role: 'tutor', text: 'What can I get for you?' },
             { role: 'student', text: "I'd like an iced latte, please." },
@@ -273,7 +271,7 @@ test('mission review rejects an empty or missing student transcript', async () =
       req.body = {
         mode: 'mission_review',
         provider: 'groq',
-        mission_objective: 'Ask for a window seat.',
+        mission_id: 'airport-travel',
         transcript: [{ role: 'tutor', text: 'Would you like a window seat?' }]
       };
       const res = makeMockRes();
