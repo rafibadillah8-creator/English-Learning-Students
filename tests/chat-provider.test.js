@@ -153,8 +153,9 @@ test('A selected provider timeout is reported as an upstream timeout', async () 
     async () => {
       const res = makeMockRes();
       await chatHandler(makeRequest('groq', 'test-groq-timeout'), res);
-      assert.equal(res.statusCode, 502);
-      assert.match(res.body.error, /Groq \(openai\/gpt-oss-20b\) returned HTTP 504/i);
+      assert.equal(res.statusCode, 504);
+      assert.equal(res.body.code, 'AI_TIMEOUT');
+      assert.doesNotMatch(res.body.error, /HTTP 504|openai\/gpt-oss-20b|Groq/i);
       assert.match(res.body.error, /timed out/i);
     }
   );
