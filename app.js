@@ -136,7 +136,13 @@ const state = {
   tryout_token: null,
   tryout_timer_id: null,
   tryout_seconds_left: 300,
-  reading_index: 0
+  tryout_questions: [],
+  tryout_answers: [],
+  tryout_current_index: 0,
+  reading_index: 0,
+  tryout_streak: 0,
+  tryout_best_streak: 0,
+  tryout_total_rp: 0
 };
 
 // ---------------------------------------------------------------------------
@@ -204,7 +210,7 @@ if ("speechSynthesis" in window) {
 
 function cleanSpeechText(text) {
   return String(text || "")
-    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "") // strip emojis so TTS doesn't read them
+    .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, "")
     .replace(/[*_`#]/g, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -212,41 +218,73 @@ function cleanSpeechText(text) {
 
 function pickBestVoice(lang) {
   const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
-  const prefix = lang.slice(0, 2).toLowerCase();
-  const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
-  if (matching.length === 0) return null;
-
-  // Prefer natural / neural / Google / Microsoft Online voices over legacy robotic SAPI voices
-  const scoreVoice = (v) => {
-    const name = v.name.toLowerCase();
-    let score = 0;
-    if (name.includes("natural")) score += 50;
-    if (name.includes("online")) score += 40;
-    if (name.includes("google")) score += 35;
-    if (name.includes("neural")) score += 30;
-    if (v.lang.toLowerCase() === lang.toLowerCase()) score += 10;
-    if (name.includes("ryan") || name.includes("aria") || name.includes("guy") || name.includes("jenny") || name.includes("gadis")) score += 15;
-    return score;
-  };
-
-  matching.sort((a, b) => scoreVoice(b) - scoreVoice(a));
-  return matching[0];
+  if (lang.startsWith("en")) {
+    return (
+      voices.find((v) => v.name.includes("Aria Online (Natural)")) ||
+      voices.find((v) => v.name.includes("Guy Online (Natural)")) ||
+      voices.find((v) => v.name.includes("Google US English")) ||
+      voices.find((v) => v.lang === "en-US") ||
+      voices.find((v) => v.lang.toLowerCase().startsWith("en"))
+    );
+  }
+  return (
+    voices.find((v) => v.name.includes("Gadis Online (Natural)")) ||
+    voices.find((v) => v.name.includes("Google Bahasa Indonesia")) ||
+    voices.find((v) => v.lang === "id-ID") ||
+    voices.find((v) => v.lang.toLowerCase().startsWith("id"))
+  );
 }
 
-function speakText(text, lang = "en-US") {
-  if (!("speechSynthesis" in window) || !text) return;
+let activeAudio = null;
+let activeAudioUrl = null;
+
+function speakWithBrowserFallback(cleaned, lang = "en-US") {
+  if (!("speechSynthesis" in window) || !cleaned) return;
+  window.speechSynthesis.cancel();
+  const best = pickBestVoice(lang);
+  const chunks = cleaned.match(/[^.!?]+[.!?]*/g) || [cleaned];
+
+  chunks.forEach((chunk) => {
+    const part = chunk.trim();
+    if (!part) return;
+    const utter = new SpeechSynthesisUtterance(part);
+    utter.lang = lang;
+    utter.rate = 1.05;
+    utter.pitch = 1.05;
+    if (best) utter.voice = best;
+    window.speechSynthesis.speak(utter);
+  });
+}
+
+async function speakText(text, lang = "en-US") {
   const cleaned = cleanSpeechText(text);
   if (!cleaned) return;
 
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(cleaned);
-  utter.lang = lang;
-  utter.rate = 0.96;
-  utter.pitch = 1.0;
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio = null;
+  }
+  if (activeAudioUrl) {
+    URL.revokeObjectURL(activeAudioUrl);
+    activeAudioUrl = null;
+  }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 
-  const best = pickBestVoice(lang);
-  if (best) utter.voice = best;
-  window.speechSynthesis.speak(utter);
+  try {
+    const res = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: cleaned, lang })
+    });
+    if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+    const blob = await res.blob();
+    activeAudioUrl = URL.createObjectURL(blob);
+    activeAudio = new Audio(activeAudioUrl);
+    await activeAudio.play();
+  } catch (err) {
+    console.warn("ElevenLabs TTS unavailable, using browser voice:", err.message);
+    speakWithBrowserFallback(cleaned, lang);
+  }
 }
 
 function attachSpeechRecognition(buttonEl, inputEl, getLangFn) {
@@ -389,13 +427,18 @@ async function handleChatSubmit(messageText) {
   if (!trimmed) return;
 
   const isSpam = checkIsSpam(trimmed);
-  recordRecentMessage(trimmed);
-
   appendUserBubble(trimmed);
-  state.chat_history.push({ role: "user", text: trimmed });
 
   const sendBtn = document.getElementById("btn-send-chat");
   sendBtn.disabled = true;
+
+  // Show instant typing indicator
+  const chatBox = document.getElementById("chat-messages");
+  const typingEl = document.createElement("div");
+  typingEl.className = "msg msg-ai";
+  typingEl.textContent = state.ui_language === "id" ? "Liam sedang mengetik..." : "Liam is typing...";
+  chatBox.appendChild(typingEl);
+  chatBox.scrollTop = chatBox.scrollHeight;
 
   try {
     const mode = state.roleplay ? "roleplay" : "tutor";
@@ -413,6 +456,10 @@ async function handleChatSubmit(messageText) {
       roleplay_context: roleplayContext,
       history: state.chat_history
     });
+
+    // Only record message in spam/chat history after a successful response
+    recordRecentMessage(trimmed);
+    state.chat_history.push({ role: "user", text: trimmed });
 
     if (data.is_mistake && !isSpam) {
       state.mistake_count += 1;
@@ -432,6 +479,7 @@ async function handleChatSubmit(messageText) {
       current_mood: state.active_mood
     });
   } finally {
+    typingEl.remove();
     sendBtn.disabled = false;
   }
 }
@@ -504,6 +552,11 @@ function startRoleplay(sc) {
   document.getElementById("roleplay-banner-mission").textContent = `Mission: ${state.roleplay.mission}`;
 
   switchTab("tutor");
+  openGuide("lessons", {
+    text: state.ui_language === "id"
+      ? `Mission: ${state.roleplay.mission}\nJawablah dengan bahasa Inggris. Liam akan membalas dan memberi koreksi. Gunakan “Keluar Roleplay” untuk mengakhiri.`
+      : `Mission: ${state.roleplay.mission}\nAnswer in English. Liam will reply and correct mistakes. Use “Exit Roleplay” to finish.`
+  });
   appendAiBubble({
     english_reply: sc.starter_prompt,
     indo_translation: `(${sc.role_id}): ${sc.mission_id}`,
@@ -751,6 +804,115 @@ async function saveScoreToLeaderboard({ username, rank_tier, score }) {
   await loadLeaderboard();
 }
 
+function loadTryoutStats() {
+  try {
+    const stats = JSON.parse(localStorage.getItem("tryout_stats") || "{}");
+    state.tryout_streak = Number(stats.streak) || 0;
+    state.tryout_best_streak = Number(stats.best_streak) || 0;
+    state.tryout_total_rp = Number(stats.best_rp) || 0;
+  } catch {
+    state.tryout_streak = 0;
+    state.tryout_best_streak = 0;
+    state.tryout_total_rp = 0;
+  }
+  updateTryoutStatsUI();
+}
+
+function updateTryoutStatsUI() {
+  const streakEl = document.getElementById("tryout-streak-stat");
+  const rpEl = document.getElementById("tryout-rp-stat");
+  if (streakEl) streakEl.textContent = `🔥 ${state.ui_language === "id" ? "Streak" : "Streak"}: ${state.tryout_streak}`;
+  if (rpEl) rpEl.textContent = `⭐ ${state.ui_language === "id" ? "Best RP" : "Best RP"}: ${state.tryout_total_rp}`;
+}
+
+function saveTryoutStats() {
+  localStorage.setItem("tryout_stats", JSON.stringify({
+    streak: state.tryout_streak,
+    best_streak: state.tryout_best_streak,
+    best_rp: state.tryout_total_rp
+  }));
+  updateTryoutStatsUI();
+}
+
+function saveTryoutSession() {
+  sessionStorage.setItem("active_tryout", JSON.stringify({
+    token: state.tryout_token,
+    questions: state.tryout_questions,
+    answers: state.tryout_answers,
+    currentIndex: state.tryout_current_index,
+    secondsLeft: state.tryout_seconds_left,
+    username: document.getElementById("tryout-username").value.trim()
+  }));
+}
+
+function renderTryoutQuestion() {
+  const container = document.getElementById("tryout-questions-container");
+  container.textContent = "";
+  const idx = state.tryout_current_index;
+  const q = state.tryout_questions[idx];
+  if (!q) return;
+
+  const card = document.createElement("div");
+  card.className = "tryout-q-card";
+
+  const title = document.createElement("p");
+  title.textContent = `${idx + 1}. [${q.category}] ${q.question}`;
+  card.appendChild(title);
+
+  (q.options || []).forEach((optText, optIdx) => {
+    const label = document.createElement("label");
+    label.className = "tryout-opt";
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = `tryout-q-${idx}`;
+    radio.value = String(optIdx);
+    radio.checked = state.tryout_answers[idx] === optIdx;
+    radio.addEventListener("change", () => {
+      state.tryout_answers[idx] = optIdx;
+      saveTryoutSession();
+    });
+    label.append(radio, document.createTextNode(` ${optText}`));
+    card.appendChild(label);
+  });
+
+  const nav = document.createElement("div");
+  nav.className = "tryout-question-nav";
+
+  const prev = document.createElement("button");
+  prev.type = "button";
+  prev.className = "btn-secondary";
+  prev.textContent = state.ui_language === "id" ? "← Sebelumnya" : "← Previous";
+  prev.disabled = idx === 0;
+  prev.addEventListener("click", () => {
+    state.tryout_current_index -= 1;
+    saveTryoutSession();
+    renderTryoutQuestion();
+  });
+
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "btn-primary";
+  next.textContent = idx === state.tryout_questions.length - 1
+    ? (state.ui_language === "id" ? "Review Jawaban" : "Review Answers")
+    : (state.ui_language === "id" ? "Selanjutnya →" : "Next →");
+  next.addEventListener("click", () => {
+    if (idx < state.tryout_questions.length - 1) {
+      state.tryout_current_index += 1;
+    } else {
+      const firstUnanswered = state.tryout_answers.findIndex((answer) => typeof answer !== "number");
+      if (firstUnanswered >= 0) state.tryout_current_index = firstUnanswered;
+    }
+    saveTryoutSession();
+    renderTryoutQuestion();
+  });
+
+  nav.append(prev, next);
+  card.appendChild(nav);
+  container.appendChild(card);
+  document.getElementById("tryout-progress").textContent =
+    `${idx + 1} / ${state.tryout_questions.length}`;
+}
+
 async function startRankedTryout() {
   const btn = document.getElementById("btn-start-tryout");
   btn.disabled = true;
@@ -771,39 +933,19 @@ async function startRankedTryout() {
 
     state.tryout_token = data.session_token;
     state.tryout_seconds_left = data.time_limit_seconds || 300;
-
-    const container = document.getElementById("tryout-questions-container");
-    container.textContent = "";
-
-    (data.questions || []).forEach((q, idx) => {
-      const card = document.createElement("div");
-      card.className = "tryout-q-card";
-
-      const title = document.createElement("p");
-      title.textContent = `${idx + 1}. [${q.category}] ${q.question}`;
-      card.appendChild(title);
-
-      (q.options || []).forEach((optText, optIdx) => {
-        const label = document.createElement("label");
-        label.className = "tryout-opt";
-        const radio = document.createElement("input");
-        radio.type = "radio";
-        radio.name = `tryout-q-${idx}`;
-        radio.value = String(optIdx);
-        label.append(radio, document.createTextNode(` ${optText}`));
-        card.appendChild(label);
-      });
-      container.appendChild(card);
-    });
+    state.tryout_questions = data.questions || [];
+    state.tryout_answers = new Array(state.tryout_questions.length);
+    state.tryout_current_index = 0;
+    renderTryoutQuestion();
+    saveTryoutSession();
 
     document.getElementById("tryout-setup").hidden = true;
     document.getElementById("tryout-results").hidden = true;
     document.getElementById("tryout-active").hidden = false;
-    document.getElementById("tryout-progress").textContent = `${data.questions.length} Questions`;
-
     clearInterval(state.tryout_timer_id);
     state.tryout_timer_id = setInterval(() => {
       state.tryout_seconds_left -= 1;
+      saveTryoutSession();
       const mins = String(Math.floor(Math.max(0, state.tryout_seconds_left) / 60)).padStart(2, "0");
       const secs = String(Math.max(0, state.tryout_seconds_left) % 60).padStart(2, "0");
       document.getElementById("tryout-timer").textContent = `⏱️ ${mins}:${secs}`;
@@ -825,11 +967,7 @@ async function submitRankedTryout() {
   const btn = document.getElementById("btn-submit-tryout");
   btn.disabled = true;
 
-  const cards = document.querySelectorAll("#tryout-questions-container .tryout-q-card");
-  const answers = Array.from(cards).map((_, idx) => {
-    const checked = document.querySelector(`input[name="tryout-q-${idx}"]:checked`);
-    return checked ? Number(checked.value) : -1;
-  });
+  const answers = state.tryout_answers.map((answer) => typeof answer === "number" ? answer : -1);
 
   const username = document.getElementById("tryout-username").value.trim() || "Player";
 
@@ -848,6 +986,21 @@ async function submitRankedTryout() {
     if (!res.ok) throw new Error(data.error || "Grading failed");
 
     saveSeenHashes(data.new_hashes);
+    let currentRun = 0;
+    let longestRun = 0;
+    (data.results || []).forEach((r) => {
+      if (r.is_correct) {
+        currentRun += 1;
+        longestRun = Math.max(longestRun, currentRun);
+      } else {
+        currentRun = 0;
+      }
+    });
+    state.tryout_streak = longestRun;
+    state.tryout_best_streak = Math.max(state.tryout_best_streak, longestRun);
+    state.tryout_total_rp = Math.max(state.tryout_total_rp, Number(data.score) || 0);
+    saveTryoutStats();
+    sessionStorage.removeItem("active_tryout");
     await saveScoreToLeaderboard({
       username,
       rank_tier: data.rank_tier,
@@ -892,6 +1045,44 @@ async function submitRankedTryout() {
 // ---------------------------------------------------------------------------
 // 12. UI NAVIGATION & INITIALIZATION
 // ---------------------------------------------------------------------------
+function restoreTryoutSession() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("active_tryout") || "null");
+    if (!saved?.token || !Array.isArray(saved.questions) || saved.questions.length === 0) return;
+    state.tryout_token = saved.token;
+    state.tryout_questions = saved.questions;
+    state.tryout_answers = Array.isArray(saved.answers)
+      ? saved.answers
+      : new Array(saved.questions.length);
+    state.tryout_current_index = Math.min(
+      Math.max(Number(saved.currentIndex) || 0, 0),
+      saved.questions.length - 1
+    );
+    state.tryout_seconds_left = Math.max(Number(saved.secondsLeft) || 300, 0);
+    if (saved.username) document.getElementById("tryout-username").value = saved.username;
+
+    document.getElementById("tryout-setup").hidden = true;
+    document.getElementById("tryout-results").hidden = true;
+    document.getElementById("tryout-active").hidden = false;
+    renderTryoutQuestion();
+
+    clearInterval(state.tryout_timer_id);
+    state.tryout_timer_id = setInterval(() => {
+      state.tryout_seconds_left -= 1;
+      saveTryoutSession();
+      const mins = String(Math.floor(Math.max(0, state.tryout_seconds_left) / 60)).padStart(2, "0");
+      const secs = String(Math.max(0, state.tryout_seconds_left) % 60).padStart(2, "0");
+      document.getElementById("tryout-timer").textContent = `⏱️ ${mins}:${secs}`;
+      if (state.tryout_seconds_left <= 0) {
+        clearInterval(state.tryout_timer_id);
+        submitRankedTryout();
+      }
+    }, 1000);
+  } catch {
+    sessionStorage.removeItem("active_tryout");
+  }
+}
+
 function applyLanguage(lang) {
   state.ui_language = lang;
   document.documentElement.lang = lang;
@@ -917,11 +1108,72 @@ function switchTab(tabId) {
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tabId}`));
 }
 
+const SECTION_GUIDES = {
+  lessons: {
+    icon: "🎭",
+    titleId: "Panduan Lessons & Roleplay",
+    titleEn: "Lessons & Roleplay Guide",
+    textId: "Pilih satu skenario, baca kosakata dan mission, lalu tekan “Mulai Misi Roleplay”. Kamu akan dipindahkan ke chat Liam untuk memulai percakapan.",
+    textEn: "Choose a scenario, review the vocabulary and mission, then press “Start Roleplay Mission”. Liam will guide you in the chat."
+  },
+  verbs: {
+    icon: "📚",
+    titleId: "Panduan V1-V2-V3 Lab",
+    titleEn: "V1-V2-V3 Lab Guide",
+    textId: "Gunakan tiga kartu sebagai ringkasan tense, cari kata kerja, lalu cek kalimatmu untuk melihat pembetulan dan penjelasan Liam.",
+    textEn: "Use the tense cards as a summary, search for a verb, and submit a sentence to Liam for correction and explanation."
+  },
+  ielts: {
+    icon: "🎓",
+    titleId: "Panduan IELTS Prep",
+    titleEn: "IELTS Prep Guide",
+    textId: "Pilih Speaking, Writing, atau Reading. Kerjakan satu latihan, kirim jawabanmu, lalu baca feedback sebelum lanjut.",
+    textEn: "Choose Speaking, Writing, or Reading. Complete a task, submit your answer, and review the feedback before moving on."
+  },
+  tryout: {
+    icon: "🏆",
+    titleId: "Panduan Ranked Tryout",
+    titleEn: "Ranked Tryout Guide",
+    textId: "Masukkan nama, kerjakan satu soal pada satu waktu, gunakan Next untuk berpindah, lalu kirim semua jawaban untuk skor dan streak.",
+    textEn: "Enter a name, answer one question at a time, use Next to move between questions, then submit for your score and streak."
+  }
+};
+
+function openGuide(key, options = {}) {
+  const guide = SECTION_GUIDES[key];
+  if (!guide) return;
+  document.getElementById("guide-modal-icon").textContent = guide.icon;
+  document.getElementById("guide-modal-title").textContent =
+    state.ui_language === "id" ? guide.titleId : guide.titleEn;
+  document.getElementById("guide-modal-text").textContent =
+    options.text || (state.ui_language === "id" ? guide.textId : guide.textEn);
+  document.getElementById("guide-modal").hidden = false;
+}
+
+function closeGuide() {
+  document.getElementById("guide-modal").hidden = true;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   // Tab switching
   document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    btn.addEventListener("click", () => {
+      const tabId = btn.dataset.tab;
+      switchTab(tabId);
+      if (SECTION_GUIDES[tabId]) {
+        const seenKey = `guide_seen_${tabId}`;
+        if (!localStorage.getItem(seenKey)) {
+          openGuide(tabId);
+          localStorage.setItem(seenKey, "true");
+        }
+      }
+    });
   });
+
+  document.querySelectorAll("[data-close-guide]").forEach((el) => {
+    el.addEventListener("click", closeGuide);
+  });
+  document.getElementById("guide-modal-start").addEventListener("click", closeGuide);
 
   // Language toggle
   document.getElementById("lang-toggle").addEventListener("click", () => {
@@ -1126,9 +1378,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initial Boot
   applyLanguage("id");
+  loadTryoutStats();
   loadVerbs();
   renderReadingDrill();
   loadLeaderboard();
+  restoreTryoutSession();
 
   // Welcome message from Liam
   appendAiBubble({

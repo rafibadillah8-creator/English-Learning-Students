@@ -66,7 +66,18 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.galaxy-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 .app-shell {
+  position: relative;
+  z-index: 1;
   max-width: 1180px;
   margin: 0 auto;
   padding: 20px 22px 48px;
@@ -792,6 +803,22 @@ input:focus, textarea:focus, select:focus {
   font-weight: 700;
 }
 
+.tryout-stats {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+
+.tryout-stats span {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 .timer-pill {
   padding: 5px 12px;
   border-radius: 999px;
@@ -821,6 +848,13 @@ input:focus, textarea:focus, select:focus {
 }
 
 .tryout-opt:hover { background: rgba(255, 255, 255, 0.05); }
+
+.tryout-question-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
 
 .champion-card {
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(99, 102, 241, 0.2));
@@ -871,3 +905,61 @@ input:focus, textarea:focus, select:focus {
 
 .lb-left { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .lb-score { font-weight: 700; color: #34d399; }
+
+.guide-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.guide-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.guide-modal-card {
+  position: relative;
+  width: min(460px, 100%);
+  padding: 24px;
+  border-radius: 18px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.guide-modal-icon {
+  display: block;
+  font-size: 2.2rem;
+  margin-bottom: 8px;
+}
+
+.guide-modal-card h2 {
+  font-size: 1.22rem;
+  margin-bottom: 8px;
+}
+
+.guide-modal-card p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 18px;
+}
+
+.guide-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 1.2rem;
+  cursor: pointer;
+}

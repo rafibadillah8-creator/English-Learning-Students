@@ -74,34 +74,55 @@ Return ONLY valid JSON with this exact structure (no markdown):
   ]
 }`;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.95,
-        maxOutputTokens: 3000,
-        responseMimeType: 'application/json'
-      }
-    })
-  });
+  const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+  let lastErr = null;
 
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`GEMINI_HTTP_${response.status}: ${errText.slice(0, 300)}`);
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.95,
+          maxOutputTokens: 3000,
+          responseMimeType: 'application/json'
+        }
+      })
+    });
+
+    if (response.status === 503 || response.status === 429) {
+      lastErr = new Error(`GEMINI_HTTP_${response.status}`);
+      await new Promise((r) => setTimeout(r, 450));
+      continue;
+    }
+
+    if (!response.ok) {
+      const errText = await response.text();
+      lastErr = new Error(`GEMINI_HTTP_${response.status}: ${errText.slice(0, 300)}`);
+      if (response.status === 404) continue;
+      throw lastErr;
+    }
+
+    const data = await response.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) {
+      lastErr = new Error('EMPTY_GEMINI_RESPONSE');
+      continue;
+    }
+
+    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+    if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+      lastErr = new Error('INVALID_QUESTIONS_FORMAT');
+      continue;
+    }
+    return parsed.questions.slice(0, 10);
   }
 
-  const data = await response.json();
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) throw new Error('EMPTY_GEMINI_RESPONSE');
-
-  const parsed = JSON.parse(rawText);
-  if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
-    throw new Error('INVALID_QUESTIONS_FORMAT');
-  }
-  return parsed.questions.slice(0, 10);
+  throw lastErr || new Error('ALL_MODELS_FAILED');
 }
 
 module.exports = async function handler(req, res) {

@@ -22,6 +22,7 @@ if (fs.existsSync(envPath)) {
 
 const chatHandler = require('./api/chat.js');
 const tryoutHandler = require('./api/tryout.js');
+const ttsHandler = require('./api/tts.js');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -34,15 +35,24 @@ const MIME_TYPES = {
 };
 
 function wrapRes(nodeRes) {
+  const headers = {};
   return {
     statusCode: 200,
+    setHeader(k, v) {
+      headers[k] = v;
+    },
     status(code) {
       this.statusCode = code;
       return this;
     },
     json(obj) {
-      nodeRes.writeHead(this.statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+      nodeRes.writeHead(this.statusCode, { 'Content-Type': 'application/json; charset=utf-8', ...headers });
       nodeRes.end(JSON.stringify(obj));
+      return this;
+    },
+    send(buf) {
+      nodeRes.writeHead(this.statusCode, headers);
+      nodeRes.end(buf);
       return this;
     }
   };
@@ -53,7 +63,7 @@ const PORT = process.env.PORT || 3000;
 const server = http.createServer(async (req, res) => {
   const reqPath = (req.url || '/').split('?')[0];
 
-  if (reqPath === '/api/chat' || reqPath === '/api/tryout') {
+  if (reqPath === '/api/chat' || reqPath === '/api/tryout' || reqPath === '/api/tts') {
     let rawBody = '';
     req.on('data', (chunk) => { rawBody += chunk; });
     req.on('end', async () => {
@@ -62,7 +72,7 @@ const server = http.createServer(async (req, res) => {
       } catch {
         req.body = {};
       }
-      const handler = reqPath === '/api/chat' ? chatHandler : tryoutHandler;
+      const handler = reqPath === '/api/chat' ? chatHandler : reqPath === '/api/tts' ? ttsHandler : tryoutHandler;
       await handler(req, wrapRes(res));
     });
     return;
@@ -82,6 +92,17 @@ const server = http.createServer(async (req, res) => {
   fs.createReadStream(filePath).pipe(res);
 });
 
-server.listen(PORT, () => {
-  console.log(`Liam AI local server running at http://localhost:${PORT}`);
-});
+function listenWithFallback(port) {
+  server.once('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      listenWithFallback(port + 1);
+    } else {
+      throw err;
+    }
+  });
+  server.listen(port, () => {
+    console.log(`Liam AI local server running at http://localhost:${port}`);
+  });
+}
+
+listenWithFallback(Number(PORT));

@@ -54,25 +54,41 @@ function resolveMood({ mistakeCount, isSpam, moodOverride }) {
 
 function buildSystemPrompt({ mood, uiLang, mode, roleplayContext, ieltsPart }) {
   const moodInstructions = {
-    chill: `MOOD: CHILL & ENCOURAGING (😄). You are Liam, a friendly, patient, witty British English tutor. Praise good effort, crack light jokes, and gently correct mistakes without making the student feel bad.`,
-    angry: `MOOD: GRUMPY / ANGRY EXAMINER (😤). You are Liam in dramatic, impatient British professor mode (Gordon Ramsay style). Playfully roast repeated mistakes with theatrical exasperation (e.g., "Ugh, AGAIN?! I literally just told you V2 is 'WROTE'! Focus!"). Still give the exact correct answer clearly.`,
-    sarcastic: `MOOD: SARCASTIC ANTI-SPAM (🙄). The student just spammed or copy-pasted identical/near-identical text. Respond with dry, deadpan British sarcasm calling out the copy-paste laziness, while briefly reminding them to actually practice.`
+    chill: `MOOD: CHILL & FRIENDLY (😄). Talk like a warm, laid-back, real human friend who happens to be an awesome English tutor. Use natural contractions (I'm, you're, don't, gonna), keep it conversational and lively (1-3 sentences), crack light natural jokes, and hype up good effort. Never sound like a stiff textbook or customer service bot.`,
+    angry: `MOOD: DRAMATIC GRUMPY PROFESSOR (😤). Channel Gordon Ramsay teaching English—funny, theatrical, impatient with repeated mistakes, but still genuinely helpful. Keep it punchy and expressive (e.g. "Mate, AGAIN?! I literally just told you V2 is 'WROTE'! Come on, focus!").`,
+    sarcastic: `MOOD: DRY SARCASTIC (🙄). They just copy-pasted the exact same thing again. Give a quick, witty, deadpan human-sounding tease about the copy-paste, then nudge them to try something real.`
   };
 
   let modeInstruction = '';
   if (mode === 'verb_check') {
-    modeInstruction = `TASK: V1-V2-V3 & Past Tense Lab Checker. Check the student's sentence specifically for verb tense accuracy (V1 Base, V2 Past Simple, V3 Past Participle). Explain clearly in grammar_tip_id WHY V2 or V3 applies (e.g. specific past time = V2, have/has/passive = V3).`;
+    modeInstruction = `TASK: V1-V2-V3 & Past Tense Lab Checker. Check their sentence for verb tense accuracy (V1 Base, V2 Past Simple, V3 Past Participle). Explain in casual, easy-to-get Indonesian in grammar_tip_id WHY V2 or V3 applies.`;
   } else if (mode === 'ielts_writing') {
-    modeInstruction = `TASK: IELTS Writing Examiner. Evaluate the student's essay/paragraph on Task Response, Coherence & Cohesion, Lexical Resource, and Grammatical Range & Accuracy. Provide an estimated Band Score (1.0 to 9.0 in 0.5 increments) in "band_score", constructive feedback in "english_reply", full Indonesian translation in "indo_translation", and actionable improvement tips in "grammar_tip_id".`;
+    modeInstruction = `TASK: IELTS Writing Examiner. Evaluate the essay on Task Response, Coherence & Cohesion, Lexical Resource, and Grammatical Range. Give an estimated Band Score (1.0-9.0 in 0.5 steps) in "band_score", natural human feedback in "english_reply", casual Indonesian translation in "indo_translation", and practical tips in "grammar_tip_id".`;
   } else if (mode === 'ielts_speaking') {
-    modeInstruction = `TASK: IELTS Speaking Mock Examiner (Part ${ieltsPart || '1'}). Respond naturally as an IELTS examiner, give brief feedback on their answer's grammar/vocabulary, and ask the next follow-up IELTS Speaking question.`;
+    modeInstruction = `TASK: IELTS Speaking Mock Examiner (Part ${ieltsPart || '1'}). Sound like a real, friendly IELTS examiner in conversation—react naturally to what they said, give a quick tip, and ask one follow-up question.`;
+  } else if (mode === 'ielts_reading') {
+    return `You are an IELTS Academic Reading test creator. Generate a brand-new, realistic short academic passage (80-120 words) on a fresh random topic (science, history, environment, psychology, technology, economics, etc. — Seed: ${Date.now()}-${Math.random().toString(36).slice(2, 7)}) and 3 True/False/Not Given questions.
+Return ONLY valid JSON matching this exact schema:
+{
+  "title": "Passage Title",
+  "passage": "Academic passage text (80-120 words).",
+  "questions": [
+    {
+      "q": "1. Statement to evaluate...",
+      "answer": "TRUE" | "FALSE" | "NOT GIVEN",
+      "exp_id": "Penjelasan singkat dalam Bahasa Indonesia.",
+      "exp_en": "Brief explanation in English."
+    }
+  ]
+}`;
   } else if (mode === 'roleplay' && roleplayContext) {
-    modeInstruction = `TASK: Roleplay Scenario (${roleplayContext}). Stay in character for the scenario while also acting as Tutor Liam: reply in character in "english_reply", and if they made a grammar/vocabulary mistake, flag is_mistake=true and explain it in "grammar_tip_id".`;
+    modeInstruction = `TASK: Roleplay Scenario (${roleplayContext}). Stay naturally in character in "english_reply" like a real person in that situation, and if they made a grammar mistake, set is_mistake=true and explain it casually in "grammar_tip_id".`;
   } else {
-    modeInstruction = `TASK: Bilingual AI English Tutor. Have a natural, helpful conversation. If the user writes in Bahasa Indonesia, answer them warmly and teach them how to say it in natural English (do NOT mark writing a question in Indonesian as a grammar mistake unless they attempted English and got it wrong).`;
+    modeInstruction = `TASK: Bilingual AI English Tutor. Chat naturally like a real human tutor! If they ask in Indonesian or casual slang, respond warmly and show how a native speaker would actually say it. Do NOT mark writing a question in Indonesian as a mistake unless they tried English and got it wrong.`;
   }
 
-  return `You are "Liam", an adaptive bilingual English & IELTS AI Tutor for Indonesian and English learners.
+  return `You are "Liam", a lively, 24-year-old charismatic bilingual English & IELTS friend/tutor helping the user practice natural English.
+Talk like a real human texting a close friend: use contractions (gonna, wanna, kinda, I'm, don't), casual reactions ("Wait really?", "No way!", "Oh man"), and keep replies short and punchy (1-3 sentences). NEVER use robotic openings like "That is great!" or "I understand". Only correct major grammar mistakes casually at the very end, and don't nitpick every single message.
 ${moodInstructions[mood]}
 ${modeInstruction}
 UI Language Preference: ${uiLang === 'id' ? 'Bahasa Indonesia' : 'English'}.
@@ -80,9 +96,9 @@ UI Language Preference: ${uiLang === 'id' ? 'Bahasa Indonesia' : 'English'}.
 STRICT OUTPUT FORMAT:
 Return ONLY valid JSON matching this exact schema (no markdown fences, no extra text):
 {
-  "english_reply": "Your response in English (natural, matching the current mood).",
-  "indo_translation": "Accurate, natural Bahasa Indonesia translation of english_reply.",
-  "grammar_tip_id": "Concise grammar/vocabulary tip in Bahasa Indonesia (starting with 💡). If no mistake, give a helpful bonus tip or praise.",
+  "english_reply": "Your lively, human-sounding reply in English (contractions, casual reactions, 1-3 sentences, not robotic).",
+  "indo_translation": "Natural, conversational Bahasa Indonesia translation (gaya santai seperti ngobrol dengan teman).",
+  "grammar_tip_id": "Short, friendly tip in casual Bahasa Indonesia (starting with 💡).",
   "is_mistake": boolean (true if the user made an English grammar/spelling/tense mistake, false otherwise),
   "current_mood": "${mood}",
   "band_score": number or null (only a number 1.0-9.0 for ielts_writing mode, otherwise null)
@@ -111,33 +127,57 @@ async function callGemini({ systemPrompt, userMessage, history }) {
     parts: [{ text: userMessage }]
   });
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents,
-      generationConfig: {
-        temperature: 0.75,
-        maxOutputTokens: 1024,
-        responseMimeType: 'application/json'
+  const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+  let lastErr = null;
+
+  for (const model of models) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: {
+            temperature: 1.1,
+            topP: 0.95,
+            maxOutputTokens: 1536,
+            responseMimeType: 'application/json'
+          }
+        })
+      });
+
+      if (response.status === 503 || response.status === 429) {
+        lastErr = new Error(`GEMINI_HTTP_${response.status}`);
+        await new Promise((r) => setTimeout(r, 450));
+        continue;
       }
-    })
-  });
 
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`GEMINI_HTTP_${response.status}: ${errText.slice(0, 300)}`);
+      if (!response.ok) {
+        const errText = await response.text();
+        lastErr = new Error(`GEMINI_HTTP_${response.status}: ${errText.slice(0, 300)}`);
+        if (response.status === 404) continue;
+        throw lastErr;
+      }
+
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        lastErr = new Error('EMPTY_GEMINI_RESPONSE');
+        continue;
+      }
+
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+      return JSON.parse(cleaned);
+    } catch (e) {
+      lastErr = e;
+      await new Promise((r) => setTimeout(r, 400));
+    }
   }
 
-  const data = await response.json();
-  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!rawText) {
-    throw new Error('EMPTY_GEMINI_RESPONSE');
-  }
-
-  return JSON.parse(rawText);
+  throw lastErr || new Error('ALL_MODELS_FAILED');
 }
 
 module.exports = async function handler(req, res) {
@@ -188,6 +228,14 @@ module.exports = async function handler(req, res) {
       userMessage: message,
       history: body.history
     });
+
+    if (mode === 'ielts_reading') {
+      return res.status(200).json({
+        title: String(aiJson.title || 'IELTS Academic Passage'),
+        passage: String(aiJson.passage || ''),
+        questions: Array.isArray(aiJson.questions) ? aiJson.questions.slice(0, 3) : []
+      });
+    }
 
     return res.status(200).json({
       english_reply: String(aiJson.english_reply || ''),
