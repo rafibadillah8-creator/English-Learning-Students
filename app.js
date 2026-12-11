@@ -173,6 +173,12 @@ const state = {
   chat_request_in_progress: false,
   chat_retry_message: null,
   chat_history: [],
+  chat_sessions: [],
+  current_chat_session: null,
+  active_chat_session_id: null,
+  chat_sessions_unsubscribe: null,
+  chat_sessions_watch_generation: 0,
+  chat_open_generation: 0,
   auto_speak: true,
   roleplay: null, // { id, title, mission, role }
   verbs: [],
@@ -240,8 +246,13 @@ function getTutorProfile() {
   return { id: "liam", name: "Liam", avatar: "liam-avatar.svg" };
 }
 
-function createTutorAvatarElement() {
-  const profile = getTutorProfile();
+function getTutorProfileById(tutorId) {
+  return tutorId === "milo"
+    ? { id: "milo", name: "Milo", avatar: "milo-avatar.svg" }
+    : { id: "liam", name: "Liam", avatar: "liam-avatar.svg" };
+}
+
+function createTutorAvatarElement(profile = getTutorProfile()) {
   const avatar = document.createElement("div");
   avatar.className = "msg-avatar";
   avatar.dataset.profile = profile.id;
@@ -287,16 +298,7 @@ function renderTutorIdentity() {
     avatarElement.dataset.profile = profile.id;
   }
   if (avatarElement) avatarElement.setAttribute("aria-label", `${profile.name} avatar`);
-  document.querySelectorAll(".msg-avatar").forEach((avatar) => {
-    if (avatar.dataset.profile === profile.id) return;
-    const image = avatar.querySelector("img");
-    if (image) {
-      image.src = profile.avatar;
-      image.alt = `${profile.name} avatar`;
-    }
-    avatar.dataset.profile = profile.id;
-    avatar.setAttribute("aria-label", `${profile.name} avatar`);
-  });
+  // Existing message bubbles keep the tutor identity captured when they were created.
   document.title = "ELS — English Learning Students";
 
   const tutorTab = document.querySelector('[data-i18n="tabTutor"]');
@@ -315,23 +317,8 @@ function renderTutorIdentity() {
       : `${profile.name}'s tone adapts to the conversation`;
   }
 
-  document.querySelectorAll(".msg-ai-header").forEach((header) => {
-    const mood = header.dataset.mood || "chill";
-    const moodLabel = {
-      chill: state.ui_language === "id" ? "Ramah" : "Friendly",
-      angry: state.ui_language === "id" ? "Kesal" : "Annoyed",
-      sarcastic: state.ui_language === "id" ? "Menyindir" : "Teasing"
-    }[mood] || (state.ui_language === "id" ? "Ramah" : "Friendly");
-    const modelProvider = header.dataset.modelProvider;
-    header.textContent = `${profile.name} • ${moodLabel}${modelProvider ? ` • ${modelProvider}` : ""}`;
-  });
-
-  document.querySelectorAll(".welcome-message-en").forEach((element) => {
-    element.textContent = `Hey there! I'm ${profile.name}, your bilingual English & IELTS tutor. Say anything in English or Indonesian—let's practice!`;
-  });
-  document.querySelectorAll(".welcome-message-id").forEach((element) => {
-    element.textContent = `ID · Halo! Aku ${profile.name}, tutor bahasa Inggris & IELTS bilingual kamu. Ketik apa saja dalam bahasa Inggris atau Indonesia—yuk latihan!`;
-  });
+  // Do not rebrand historical message headers or tutor introductions here.
+  // This function only updates the currently selected tutor's static UI labels.
 }
 
 function updateMoodUI(mood) {
@@ -498,7 +485,7 @@ function attachSpeechRecognition(buttonEl, inputEl, getLangFn) {
 // ---------------------------------------------------------------------------
 // 6. SAFE DOM RENDERING FOR CHAT BUBBLES (XSS PROTECTED)
 // ---------------------------------------------------------------------------
-function appendUserBubble(text) {
+function appendUserBubble(text, options = {}) {
   document.getElementById("panel-tutor")?.classList.add("chat-started");
   const box = document.getElementById("chat-messages");
   const row = document.createElement("div");
@@ -509,18 +496,17 @@ function appendUserBubble(text) {
   bubble.textContent = text;
   row.appendChild(bubble);
   box.appendChild(row);
-  animateChatMessage(row);
-  box.scrollTop = box.scrollHeight;
+  if (options.animate !== false) animateChatMessage(row);
+  if (options.scroll !== false) box.scrollTop = box.scrollHeight;
 }
 
-function appendAiBubble(data) {
+function appendAiBubble(data, profile = getTutorProfile(), options = {}) {
   document.getElementById("panel-tutor")?.classList.add("chat-started");
   const box = document.getElementById("chat-messages");
   const row = document.createElement("div");
   row.className = "msg msg-ai";
 
-  const profile = getTutorProfile();
-  const avatar = createTutorAvatarElement();
+  const avatar = createTutorAvatarElement(profile);
   const content = document.createElement("div");
   content.className = "msg-content";
 
@@ -593,9 +579,394 @@ function appendAiBubble(data) {
 
   row.append(avatar, content);
   box.appendChild(row);
-  animateChatMessage(row);
-  box.scrollTop = box.scrollHeight;
+  if (options.animate !== false) animateChatMessage(row);
+  if (options.scroll !== false) box.scrollTop = box.scrollHeight;
 }
+
+// ---------------------------------------------------------------------------
+// 6A. CHAT SESSIONS & ACCOUNT-SCOPED HISTORY
+// ---------------------------------------------------------------------------
+const CHAT_SESSION_LIMIT = 40;
+
+function createChatSessionId() {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+  return "chat-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
+}
+
+function getChatSessionsCollection(user = state.auth_user) {
+  if (!db || !user) return null;
+  return db.collection("users").doc(user.uid).collection("chatSessions");
+}
+
+function getLocalChatSessionsKey() {
+  return state.auth_user
+    ? "els_chat_sessions_user_" + state.auth_user.uid + "_v1"
+    : "els_chat_sessions_guest_v1";
+}
+
+function readLocalChatSessions() {
+  try {
+    const value = JSON.parse(localStorage.getItem(getLocalChatSessionsKey()) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch (error) {
+    console.warn("Could not read local chat history:", error.message);
+    return [];
+  }
+}
+
+function writeLocalChatSession(session) {
+  try {
+    const existing = readLocalChatSessions().filter((item) => item.id !== session.id);
+    existing.unshift(JSON.parse(JSON.stringify(session)));
+    const limited = existing.sort((a, b) => Number(b.updated_at || 0) - Number(a.updated_at || 0)).slice(0, CHAT_SESSION_LIMIT);
+    localStorage.setItem(getLocalChatSessionsKey(), JSON.stringify(limited));
+    state.chat_sessions = limited;
+    renderChatHistoryList();
+  } catch (error) {
+    console.warn("Could not save local chat history:", error.message);
+    setChatHistoryStatus(state.ui_language === "id"
+      ? "Penyimpanan browser penuh atau tidak tersedia."
+      : "Browser storage is full or unavailable.");
+  }
+}
+
+function upsertChatSessionSummary(session) {
+  const summary = {
+    id: session.id,
+    title: session.title,
+    preview: session.preview,
+    tutor_id: session.tutor_id,
+    tutor_name: session.tutor_name,
+    tutor_avatar: session.tutor_avatar,
+    voice_provider: session.voice_provider,
+    ai_provider: session.ai_provider,
+    created_at: session.created_at,
+    updated_at: session.updated_at,
+    message_count: session.message_count || (session.messages || []).length
+  };
+  if (!state.auth_user || !db) summary.messages = session.messages || [];
+  state.chat_sessions = [summary, ...state.chat_sessions.filter((item) => item.id !== session.id)]
+    .sort((a, b) => Number(b.updated_at || 0) - Number(a.updated_at || 0))
+    .slice(0, CHAT_SESSION_LIMIT);
+  renderChatHistoryList();
+}
+
+function setChatHistoryStatus(message) {
+  const status = document.getElementById("chat-history-status");
+  if (!status) return;
+  status.textContent = message || "";
+  status.hidden = !message;
+}
+
+function renderChatHistoryList() {
+  const list = document.getElementById("chat-history-list");
+  if (!list) return;
+  list.textContent = "";
+  const sessions = [...state.chat_sessions].sort((a, b) => Number(b.updated_at || 0) - Number(a.updated_at || 0));
+  if (!sessions.length) {
+    const empty = document.createElement("p");
+    empty.className = "chat-history-empty";
+    empty.textContent = state.ui_language === "id" ? "Belum ada percakapan" : "No conversations yet";
+    list.appendChild(empty);
+    return;
+  }
+
+  sessions.forEach((session) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "chat-history-item";
+    item.dataset.chatSessionId = session.id;
+    item.setAttribute("aria-current", String(session.id === state.active_chat_session_id));
+    item.title = session.title || (state.ui_language === "id" ? "Percakapan baru" : "New conversation");
+
+    const title = document.createElement("span");
+    title.className = "chat-history-item-title";
+    title.textContent = session.title || (state.ui_language === "id" ? "Percakapan baru" : "New conversation");
+    const preview = document.createElement("span");
+    preview.className = "chat-history-item-preview";
+    preview.textContent = session.preview || (session.tutor_name || "AI Tutor");
+    const meta = document.createElement("span");
+    meta.className = "chat-history-item-meta";
+    const tutor = document.createElement("span");
+    tutor.textContent = session.tutor_name || "AI Tutor";
+    const date = document.createElement("time");
+    const updatedAt = Number(session.updated_at || session.created_at || Date.now());
+    date.dateTime = new Date(updatedAt).toISOString();
+    date.textContent = new Date(updatedAt).toLocaleDateString(state.ui_language === "id" ? "id-ID" : "en-US", {
+      month: "short",
+      day: "numeric"
+    });
+    meta.append(tutor, date);
+    item.append(title, preview, meta);
+    list.appendChild(item);
+  });
+}
+
+function clearChatMessageView() {
+  const box = document.getElementById("chat-messages");
+  if (box) box.textContent = "";
+  document.getElementById("panel-tutor")?.classList.remove("chat-started");
+}
+
+function createChatSession(profile = getTutorProfile()) {
+  const now = Date.now();
+  const session = {
+    id: createChatSessionId(),
+    title: state.ui_language === "id" ? "Percakapan baru" : "New conversation",
+    preview: "",
+    tutor_id: profile.id,
+    tutor_name: profile.name,
+    tutor_avatar: profile.avatar,
+    voice_provider: state.voice_provider,
+    ai_provider: state.ai_provider,
+    created_at: now,
+    updated_at: now,
+    message_count: 0,
+    messages: []
+  };
+  state.current_chat_session = session;
+  state.active_chat_session_id = session.id;
+  state.chat_history = [];
+  state.chat_retry_message = null;
+  state.recent_messages = [];
+  state.mistake_count = 0;
+  updateMoodUI("chill");
+  clearChatMessageView();
+  renderChatHistoryList();
+  setChatHistoryStatus("");
+  return session;
+}
+
+function ensureActiveChatSession(profile = getTutorProfile()) {
+  const current = state.current_chat_session;
+  if (!current || current.tutor_id !== profile.id) return createChatSession(profile);
+  current.tutor_name = profile.name;
+  current.tutor_avatar = profile.avatar;
+  current.voice_provider = state.voice_provider;
+  current.ai_provider = state.ai_provider;
+  return current;
+}
+
+function renderStoredChatMessages(session) {
+  clearChatMessageView();
+  const messages = Array.isArray(session.messages) ? session.messages : [];
+  messages.forEach((message) => {
+    if (message.role === "user") {
+      appendUserBubble(message.text || "", { animate: false, scroll: false });
+      return;
+    }
+    if (message.role === "model") {
+      const profile = getTutorProfileById(message.tutor_id || session.tutor_id);
+      appendAiBubble({
+        english_reply: message.english_reply || message.text || "",
+        indo_translation: message.indo_translation || "",
+        grammar_tip_id: message.grammar_tip_id || "",
+        current_mood: message.mood || "chill",
+        provider: message.provider || ""
+      }, profile, { animate: false, scroll: false });
+    }
+  });
+  const lastAssistant = [...messages].reverse().find((message) => message.role === "model");
+  updateMoodUI(lastAssistant?.mood || "chill");
+  const box = document.getElementById("chat-messages");
+  if (box) box.scrollTop = box.scrollHeight;
+}
+
+async function loadChatSessionsForUser(user) {
+  if (typeof state.chat_sessions_unsubscribe === "function") state.chat_sessions_unsubscribe();
+  state.chat_sessions_unsubscribe = null;
+  const watchGeneration = ++state.chat_sessions_watch_generation;
+  state.chat_open_generation += 1;
+  state.chat_sessions = [];
+  state.current_chat_session = null;
+  state.active_chat_session_id = null;
+  state.chat_history = [];
+  clearChatMessageView();
+  setChatHistoryStatus("");
+  renderChatHistoryList();
+
+  const collection = getChatSessionsCollection(user);
+  if (!user || !collection) {
+    state.chat_sessions = readLocalChatSessions();
+    renderChatHistoryList();
+    return;
+  }
+
+  state.chat_sessions_unsubscribe = collection
+    .orderBy("updated_at", "desc")
+    .limit(CHAT_SESSION_LIMIT)
+    .onSnapshot((snapshot) => {
+      if (watchGeneration !== state.chat_sessions_watch_generation) return;
+      const remoteSessions = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+        messages: []
+      }));
+      state.chat_sessions = remoteSessions;
+      renderChatHistoryList();
+    }, (error) => {
+      if (watchGeneration !== state.chat_sessions_watch_generation) return;
+      console.warn("Could not sync account chat history:", error.message);
+      state.chat_sessions = readLocalChatSessions();
+      renderChatHistoryList();
+      setChatHistoryStatus(state.ui_language === "id"
+        ? "Sinkronisasi cloud belum tersedia. Riwayat disimpan di perangkat ini."
+        : "Cloud sync is unavailable. History is stored on this device.");
+    });
+}
+
+async function openChatSession(sessionId) {
+  if (state.chat_request_in_progress) return;
+  const summary = state.chat_sessions.find((item) => item.id === sessionId);
+  if (!summary) return;
+  const openGeneration = ++state.chat_open_generation;
+  setChatHistoryStatus(state.ui_language === "id" ? "Memuat percakapan..." : "Loading conversation...");
+
+  let messages = Array.isArray(summary.messages) ? summary.messages : [];
+  const collection = getChatSessionsCollection();
+  if (state.auth_user && collection) {
+    try {
+      const snapshot = await collection.doc(sessionId).collection("messages").orderBy("sequence", "asc").get();
+      messages = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    } catch (error) {
+      console.warn("Could not load account conversation:", error.message);
+      setChatHistoryStatus(state.ui_language === "id"
+        ? "Percakapan cloud gagal dimuat. Periksa aturan Firestore."
+        : "Cloud conversation could not be loaded. Check Firestore rules.");
+      return;
+    }
+  }
+  if (openGeneration !== state.chat_open_generation) return;
+
+  const session = { ...summary, messages };
+  state.current_chat_session = session;
+  state.active_chat_session_id = session.id;
+  state.chat_history = messages
+    .filter((message) => message.role === "user" || message.role === "model")
+    .map((message) => ({ role: message.role, text: message.text || message.english_reply || "" }));
+  state.chat_retry_message = null;
+  state.recent_messages = messages.filter((message) => message.role === "user").slice(-3).map((message) => normalizeText(message.text));
+  state.mistake_count = 0;
+
+  const desiredVoice = session.tutor_id === "milo"
+    ? "cartesia"
+    : (session.voice_provider === "cartesia" ? "elevenlabs" : (session.voice_provider || "auto"));
+  const allowedVoice = state.available_voice_providers.some((provider) => provider.id === desiredVoice);
+  state.voice_provider = desiredVoice === "auto" || allowedVoice ? desiredVoice : "auto";
+  if (session.ai_provider && (session.ai_provider === "auto" || state.available_providers.some((provider) => provider.id === session.ai_provider))) {
+    state.ai_provider = session.ai_provider;
+  }
+  try {
+    localStorage.setItem("voice_provider", state.voice_provider);
+    localStorage.setItem("chat_provider", state.ai_provider);
+  } catch (error) {
+    console.warn("Could not save restored provider preferences:", error.message);
+  }
+  renderVoiceProviderOptions();
+  renderChatProviderOptions();
+  renderStoredChatMessages(session);
+  renderChatHistoryList();
+  setChatHistoryStatus("");
+  document.getElementById("chat-input")?.focus();
+}
+
+async function persistChatTurn(session, messages) {
+  const collection = getChatSessionsCollection();
+  const metadata = {
+    title: session.title,
+    preview: session.preview,
+    tutor_id: session.tutor_id,
+    tutor_name: session.tutor_name,
+    tutor_avatar: session.tutor_avatar,
+    voice_provider: session.voice_provider,
+    ai_provider: session.ai_provider,
+    created_at: session.created_at,
+    updated_at: session.updated_at,
+    message_count: session.message_count
+  };
+
+  if (collection) {
+    try {
+      const sessionRef = collection.doc(session.id);
+      await sessionRef.set(metadata, { merge: true });
+      const batch = db.batch();
+      messages.forEach((message) => {
+        const messageData = {
+          role: message.role,
+          text: message.text,
+          sequence: message.sequence,
+          created_at: message.created_at,
+          tutor_id: message.tutor_id || session.tutor_id,
+          tutor_name: message.tutor_name || session.tutor_name,
+          tutor_avatar: message.tutor_avatar || session.tutor_avatar,
+          mood: message.mood || "chill",
+          provider: message.provider || "",
+          english_reply: message.english_reply || "",
+          indo_translation: message.indo_translation || "",
+          grammar_tip_id: message.grammar_tip_id || "",
+          is_mistake: Boolean(message.is_mistake)
+        };
+        batch.set(sessionRef.collection("messages").doc(String(message.sequence).padStart(8, "0")), messageData);
+      });
+      batch.update(sessionRef, metadata);
+      await batch.commit();
+      upsertChatSessionSummary(session);
+      setChatHistoryStatus("");
+      return;
+    } catch (error) {
+      console.warn("Could not persist chat history to Firestore:", error.message);
+      writeLocalChatSession(session);
+      setChatHistoryStatus(state.ui_language === "id"
+        ? "Sinkronisasi cloud gagal. Salinan riwayat disimpan di perangkat ini."
+        : "Cloud sync failed. A local copy was saved on this device.");
+      return;
+    }
+  }
+
+  writeLocalChatSession(session);
+}
+
+async function saveChatTurn(userText, response, profile) {
+  const session = ensureActiveChatSession(profile);
+  const now = Date.now();
+  const startSequence = session.messages.length;
+  const userMessage = {
+    role: "user",
+    text: userText,
+    sequence: startSequence,
+    created_at: now,
+    tutor_id: profile.id,
+    tutor_name: profile.name,
+    tutor_avatar: profile.avatar
+  };
+  const assistantMessage = {
+    role: "model",
+    text: response.english_reply || "",
+    english_reply: response.english_reply || "",
+    indo_translation: response.indo_translation || "",
+    grammar_tip_id: response.grammar_tip_id || "",
+    is_mistake: Boolean(response.is_mistake),
+    mood: response.current_mood || "chill",
+    provider: response.provider || "",
+    sequence: startSequence + 1,
+    created_at: now + 1,
+    tutor_id: profile.id,
+    tutor_name: profile.name,
+    tutor_avatar: profile.avatar
+  };
+
+  session.messages.push(userMessage, assistantMessage);
+  session.title = startSequence === 0 ? userText.slice(0, 46) : (session.title || userText.slice(0, 46));
+  session.preview = String(response.english_reply || "").slice(0, 100);
+  session.updated_at = now + 1;
+  session.message_count = session.messages.length;
+  session.voice_provider = state.voice_provider;
+  session.ai_provider = state.ai_provider;
+  state.chat_history.push({ role: "user", text: userText }, { role: "model", text: response.english_reply || "" });
+  await persistChatTurn(session, [userMessage, assistantMessage]);
+}
+
+// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // 7. API CALLS (/api/chat.js & /api/tryout.js)
@@ -793,7 +1164,7 @@ async function loadVoiceProviders() {
   }
 }
 
-async function callChatApi(payload) {
+async function callChatApi(payload, assistantName = getTutorProfile().name) {
   await voiceProvidersReady;
   let res;
   try {
@@ -803,7 +1174,7 @@ async function callChatApi(payload) {
       body: JSON.stringify({
         ...payload,
         provider: state.ai_provider,
-        assistant_name: getTutorProfile().name
+        assistant_name: assistantName
       })
     });
   } catch (cause) {
@@ -873,7 +1244,7 @@ function getChatErrorCopy(error) {
     : { title: "A temporary issue occurred", message: "Your AI tutor can't reply right now. Retry, or switch providers if the issue continues." };
 }
 
-function appendChatErrorNotice(error, retryMessage) {
+function appendChatErrorNotice(error, retryMessage, profile = getTutorProfile()) {
   const box = document.getElementById("chat-messages");
   const copy = getChatErrorCopy(error);
   const row = document.createElement("div");
@@ -884,7 +1255,7 @@ function appendChatErrorNotice(error, retryMessage) {
 
   const heading = document.createElement("div");
   heading.className = "msg-ai-header";
-  heading.textContent = `${getTutorProfile().name} • ${copy.title}`;
+  heading.textContent = `${profile.name} • ${copy.title}`;
 
   const message = document.createElement("p");
   message.textContent = copy.message;
@@ -900,7 +1271,7 @@ function appendChatErrorNotice(error, retryMessage) {
 
   actions.appendChild(retry);
   content.append(heading, message, actions);
-  row.append(createTutorAvatarElement(), content);
+  row.append(createTutorAvatarElement(profile), content);
   box.appendChild(row);
   animateChatMessage(row);
   box.scrollTop = box.scrollHeight;
@@ -913,6 +1284,8 @@ async function handleChatSubmit(messageText) {
 
   await voiceProvidersReady;
   state.chat_request_in_progress = true;
+  const profile = { ...getTutorProfile() };
+  ensureActiveChatSession(profile);
   const isSpam = checkIsSpam(trimmed);
   const isRetry = state.chat_retry_message === trimmed;
   if (isRetry) document.querySelectorAll("#chat-messages .msg-error").forEach((notice) => notice.remove());
@@ -934,9 +1307,9 @@ async function handleChatSubmit(messageText) {
   const typingContent = document.createElement("div");
   typingContent.className = "msg-content";
   typingContent.textContent = state.ui_language === "id"
-    ? `${getTutorProfile().name} sedang mengetik...`
-    : `${getTutorProfile().name} is typing...`;
-  typingEl.append(createTutorAvatarElement(), typingContent);
+    ? `${profile.name} sedang mengetik...`
+    : `${profile.name} is typing...`;
+  typingEl.append(createTutorAvatarElement(profile), typingContent);
   chatBox.appendChild(typingEl);
   animateChatMessage(typingEl);
   chatBox.scrollTop = chatBox.scrollHeight;
@@ -955,19 +1328,15 @@ async function handleChatSubmit(messageText) {
       mode,
       roleplay_context: roleplayContext,
       history: state.chat_history
-    });
+    }, profile.name);
 
-    // Only record message in spam/chat history after a successful response
+    // Keep context scoped to this tutor and persist the identity shown on each bubble.
     recordRecentMessage(trimmed);
-    state.chat_history.push({ role: "user", text: trimmed });
     state.chat_retry_message = null;
-
-    if (data.is_mistake && !isSpam) {
-      state.mistake_count += 1;
-    }
+    if (data.is_mistake && !isSpam) state.mistake_count += 1;
     updateMoodUI(data.current_mood || state.active_mood);
-    appendAiBubble(data);
-    state.chat_history.push({ role: "model", text: data.english_reply });
+    appendAiBubble(data, profile);
+    await saveChatTurn(trimmed, data, profile);
 
     if (state.auto_speak && data.english_reply) {
       speakText(data.english_reply, "en-US");
@@ -975,7 +1344,7 @@ async function handleChatSubmit(messageText) {
   } catch (err) {
     state.chat_retry_message = trimmed;
     if (!chatInput.value.trim()) chatInput.value = trimmed;
-    appendChatErrorNotice(err, trimmed);
+    appendChatErrorNotice(err, trimmed, profile);
   } finally {
     typingEl.remove();
     state.chat_request_in_progress = false;
@@ -1453,6 +1822,7 @@ function initializeAuthUI() {
     firebaseAuth.onAuthStateChanged((user) => {
       state.auth_user = user;
       renderAuthState();
+      loadChatSessionsForUser(user);
       loadLeaderboard();
       if (user && state.pending_leaderboard_score) {
         const pending = state.pending_leaderboard_score;
@@ -2116,6 +2486,8 @@ document.addEventListener("DOMContentLoaded", () => {
   voiceMenu.addEventListener("click", (e) => {
     const option = e.target.closest("[data-voice-provider]");
     if (!option || option.disabled) return;
+    if (state.chat_request_in_progress) return;
+    const previousTutorId = getTutorProfile().id;
     state.voice_provider = option.dataset.voiceProvider;
     try {
       localStorage.setItem("voice_provider", state.voice_provider);
@@ -2123,6 +2495,15 @@ document.addEventListener("DOMContentLoaded", () => {
       console.warn("Could not save voice provider:", err.message);
     }
     renderVoiceProviderOptions();
+    const nextProfile = getTutorProfile();
+    if (state.current_chat_session && state.current_chat_session.messages.length && previousTutorId !== nextProfile.id) {
+      createChatSession(nextProfile);
+    } else if (state.current_chat_session && !state.current_chat_session.messages.length) {
+      state.current_chat_session.tutor_id = nextProfile.id;
+      state.current_chat_session.tutor_name = nextProfile.name;
+      state.current_chat_session.tutor_avatar = nextProfile.avatar;
+      state.current_chat_session.voice_provider = state.voice_provider;
+    }
     setVoiceMenuOpen(false);
     voiceButton.focus();
   });
@@ -2134,6 +2515,17 @@ document.addEventListener("DOMContentLoaded", () => {
       setVoiceMenuOpen(false);
       voiceButton.focus();
     }
+  });
+
+  // Sidebar conversation history
+  document.getElementById("btn-new-chat")?.addEventListener("click", () => {
+    if (state.chat_request_in_progress) return;
+    createChatSession(getTutorProfile());
+    document.getElementById("chat-input")?.focus();
+  });
+  document.getElementById("chat-history-list")?.addEventListener("click", (event) => {
+    const item = event.target.closest("[data-chat-session-id]");
+    if (item) openChatSession(item.dataset.chatSessionId);
   });
 
   // Chat form & quick prompts

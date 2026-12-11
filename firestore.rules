@@ -32,6 +32,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /users/{uid}/chatSessions/{sessionId} {
+      allow read, create, update, delete: if request.auth != null
+        && request.auth.uid == uid;
+
+      match /messages/{messageId} {
+        allow read, create, update, delete: if request.auth != null
+          && request.auth.uid == uid;
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

@@ -22,7 +22,7 @@
 
   const tabs = () => Array.from(nav.querySelectorAll(".tab-btn"));
   const expandableLabels = () => Array.from(sidebar.querySelectorAll(
-    ".sidebar-brand-text, .sidebar-section-label, .tab-label, .tab-pill, .sidebar-expand-label, .sidebar-action-label, #mood-label, #lang-code"
+    ".sidebar-brand-text, .sidebar-section-label, .tab-label, .tab-pill, .sidebar-expand-label, .sidebar-action-label, .sidebar-chat-history, #mood-label, #lang-code"
   ));
 
   function syncTabs() {
@@ -49,12 +49,14 @@
     }
   }
 
+  let sidebarExpanded = shell.classList.contains("sidebar-expanded");
+
   function setSidebarExpanded(expanded) {
-    const current = shell.classList.contains("sidebar-expanded");
-    if (current === expanded) {
+    if (sidebarExpanded === expanded) {
       updateExpandState(expanded);
       return;
     }
+    sidebarExpanded = expanded;
     updateExpandState(expanded);
 
     if (!canAnimate || !desktopQuery.matches) {
@@ -63,48 +65,61 @@
     }
 
     const labels = expandableLabels();
+    const currentWidth = sidebar.getBoundingClientRect().width;
+    const currentMargin = workspace
+      ? (Number.parseFloat(window.getComputedStyle(workspace).marginLeft) || 72)
+      : 72;
+
     gsap.killTweensOf([sidebar, workspace, ...labels]);
 
     if (expanded) {
       shell.classList.add("sidebar-expanded");
       gsap.fromTo(sidebar,
-        { width: 72 },
-        { width: 246, duration: 0.38, ease: "power3.inOut", overwrite: true, clearProps: "width" }
+        { width: currentWidth },
+        { width: 246, duration: 0.42, ease: "power3.out", overwrite: true, clearProps: "width" }
       );
       if (workspace) {
         gsap.fromTo(workspace,
-          { marginLeft: 72 },
-          { marginLeft: 246, duration: 0.38, ease: "power3.inOut", overwrite: true, clearProps: "marginLeft" }
+          { marginLeft: currentMargin },
+          { marginLeft: 246, duration: 0.42, ease: "power3.out", overwrite: true, clearProps: "marginLeft" }
         );
       }
       gsap.fromTo(labels,
         { autoAlpha: 0, x: -7 },
-        { autoAlpha: 1, x: 0, duration: 0.22, stagger: 0.025, delay: 0.08, ease: "power2.out", overwrite: true, clearProps: "transform" }
+        { autoAlpha: 1, x: 0, duration: 0.24, stagger: 0.018, delay: 0.08, ease: "power2.out", overwrite: true, clearProps: "transform" }
       );
     } else {
       gsap.to(labels, {
         autoAlpha: 0,
         x: -7,
-        duration: 0.13,
-        stagger: 0.008,
+        duration: 0.14,
+        stagger: 0.006,
         ease: "power1.out",
+        overwrite: true
+      });
+      gsap.to(sidebar, {
+        width: 72,
+        duration: 0.38,
+        ease: "power3.inOut",
         overwrite: true,
         onComplete: () => {
-          if (shell.classList.contains("sidebar-expanded")) {
+          if (!sidebarExpanded) {
             shell.classList.remove("sidebar-expanded");
-            gsap.fromTo(sidebar,
-              { width: 246 },
-              { width: 72, duration: 0.34, ease: "power3.inOut", overwrite: true, clearProps: "width" }
-            );
-            if (workspace) {
-              gsap.fromTo(workspace,
-                { marginLeft: 246 },
-                { marginLeft: 72, duration: 0.34, ease: "power3.inOut", overwrite: true, clearProps: "marginLeft" }
-              );
-            }
+            gsap.set(sidebar, { clearProps: "width" });
           }
         }
       });
+      if (workspace) {
+        gsap.to(workspace, {
+          marginLeft: 72,
+          duration: 0.38,
+          ease: "power3.inOut",
+          overwrite: true,
+          onComplete: () => {
+            if (!sidebarExpanded) gsap.set(workspace, { clearProps: "marginLeft" });
+          }
+        });
+      }
     }
   }
 
