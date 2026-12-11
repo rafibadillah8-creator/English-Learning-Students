@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liam AI — Bilingual English & IELTS Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Firebase App & Firestore (Free Spark Plan) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body data-mood="chill">
+  <canvas class="galaxy-background" id="galaxy-background" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <!-- Sticky top area: header + navigation -->
+    <div class="site-top" id="site-top">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-avatar" id="liam-avatar">😄</div>
+        <div>
+          <h1>Liam AI <span class="badge-free">100% Free</span></h1>
+          <p class="subtitle" data-i18n="subtitle">Platform Belajar Bahasa Inggris & IELTS Bilingual</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <!-- Mood & Mistake Pill -->
+        <div class="mood-status" id="mood-pill" title="Liam's current mood">
+          <span id="mood-emoji">😄</span>
+          <span id="mood-label">Chill Mode</span>
+          <span class="mistake-counter" id="mistake-counter">0/4</span>
+        </div>
+
+        <!-- Manual Override Toggle -->
+        <div class="control-group" role="group" aria-label="Mood override">
+          <button class="chip-btn active" data-override="auto" id="btn-override-auto" data-i18n="moodAuto">Auto</button>
+          <button class="chip-btn" data-override="chill" id="btn-override-chill">😄 Chill</button>
+          <button class="chip-btn" data-override="angry" id="btn-override-angry">😤 Angry</button>
+        </div>
+
+        <!-- Bilingual UI Toggle -->
+        <button class="lang-toggle" id="lang-toggle" title="Switch UI Language">
+          <span id="lang-flag">🇮🇩</span>
+          <span id="lang-code">ID</span>
+        </button>
+
+        <!-- Auto-Speak Toggle -->
+        <button class="icon-toggle active" id="autospeak-toggle" title="Toggle Auto-Speak">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="tab-nav" aria-label="Buka menu navigasi">
+      <span class="bars" aria-hidden="true">☰</span> <span id="nav-toggle-label">Menu</span>
+    </button>
+
+    <!-- 5 Navigation Tabs -->
+    <nav class="tab-nav" id="tab-nav" role="tablist" aria-label="Navigasi utama">
+      <button class="tab-btn active" data-tab="tutor" role="tab">
+        <span>💬</span> <span data-i18n="tabTutor">AI Tutor Liam</span>
+      </button>
+      <button class="tab-btn" data-tab="lessons" role="tab">
+        <span>🎭</span> <span data-i18n="tabLessons">Lessons & Roleplay</span>
+      </button>
+      <button class="tab-btn" data-tab="verbs" role="tab">
+        <span>📚</span> <span data-i18n="tabVerbs">V1-V2-V3 Lab</span>
+      </button>
+      <button class="tab-btn" data-tab="ielts" role="tab">
+        <span>🎓</span> <span data-i18n="tabIelts">IELTS Prep Zone</span>
+      </button>
+      <button class="tab-btn" data-tab="tryout" role="tab">
+        <span>🏆</span> <span data-i18n="tabTryout">Ranked Tryout</span>
+      </button>
+    </nav>
+    </div><!-- /.site-top -->
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: AI TUTOR LIAM -->
+      <section class="tab-panel active" id="panel-tutor">
+        <div class="chat-banner" id="roleplay-banner" hidden>
+          <div>
+            <strong id="roleplay-banner-title">Roleplay Active</strong>
+            <p id="roleplay-banner-mission"></p>
+          </div>
+          <button class="btn-secondary btn-sm" id="btn-exit-roleplay" data-i18n="exitRoleplay">Keluar Roleplay</button>
+        </div>
+
+        <div class="chat-box" id="chat-messages" aria-live="polite"></div>
+
+        <div class="chat-quick-prompts">
+          <button class="quick-pill" data-prompt="I writed a book yesterday.">Test Mistake: "I writed a book"</button>
+          <button class="quick-pill" data-prompt="Bagaimana cara bilang 'Saya sudah makan' dalam bahasa Inggris?">Tanya Indo</button>
+          <button class="quick-pill" data-prompt="Can we practice a casual conversation about hobbies?">Casual Chat</button>
+          <button class="btn-link" id="btn-reset-session" data-i18n="resetSession">Reset Kesalahan</button>
+        </div>
+
+        <form class="chat-input-bar" id="chat-form">
+          <button type="button" class="btn-mic" id="btn-mic-chat" title="Speak (English / Indonesian)">🎤</button>
+          <input
+            type="text"
+            id="chat-input"
+            maxlength="600"
+            autocomplete="off"
+            placeholder="Ketik bahasa Inggris atau Indonesia di sini..."
+            data-i18n-placeholder="chatPlaceholder"
+          />
+          <button type="submit" class="btn-primary" id="btn-send-chat" data-i18n="sendBtn">Kirim</button>
+        </form>
+      </section>
+
+      <!-- TAB 2: LESSONS & ROLEPLAY -->
+      <section class="tab-panel" id="panel-lessons">
+        <div class="section-header">
+          <h2 data-i18n="lessonsTitle">Pelajaran & Simulasi Percakapan AI</h2>
+          <p data-i18n="lessonsDesc">Pilih skenario dunia nyata, pelajari kosakata & petunjuk Bahasa Indonesia, lalu mulai misi roleplay bersama Liam.</p>
+        </div>
+        <div class="cards-grid" id="lessons-grid"></div>
+      </section>
+
+      <!-- TAB 3: V1-V2-V3 & PAST TENSE LAB -->
+      <section class="tab-panel" id="panel-verbs">
+        <div class="section-header">
+          <h2 data-i18n="verbsTitle">Lab Kata Kerja V1 – V2 – V3 & Past Tense</h2>
+          <p data-i18n="verbsDesc">Pahami kapan memakai Base (V1), Past Simple (V2), dan Past Participle (V3) serta uji kalimatmu langsung.</p>
+        </div>
+
+        <div class="grammar-guide-grid">
+          <div class="guide-card">
+            <h3>V1 — Base Form</h3>
+            <p data-i18n="guideV1">Dipakai untuk fakta umum, kebiasaan (Present Simple), atau setelah 'to' & modal (can, will, must). Contoh: I write every day.</p>
+          </div>
+          <div class="guide-card">
+            <h3>V2 — Past Simple</h3>
+            <p data-i18n="guideV2">Dipakai untuk kejadian yang SUDAH SELESAI di masa lampau dengan waktu jelas (yesterday, last week, in 2020). Contoh: I wrote a book yesterday.</p>
+          </div>
+          <div class="guide-card">
+            <h3>V3 — Past Participle</h3>
+            <p data-i18n="guideV3">Dipakai setelah have/has/had (Present/Past Perfect) dan kalimat pasif (is/was + V3). Contoh: She has written three essays.</p>
+          </div>
+        </div>
+
+        <!-- AI Sentence Checker -->
+        <div class="card verb-checker-card">
+          <h3 data-i18n="verbCheckerTitle">🔎 Cek Kalimat Past Tense dengan Liam</h3>
+          <form class="inline-form" id="verb-check-form">
+            <input type="text" id="verb-check-input" maxlength="300" data-i18n-placeholder="verbCheckPlaceholder" placeholder="Contoh: Yesterday I have go to Jakarta / She writed an email..." />
+            <button type="submit" class="btn-primary" id="btn-verb-check" data-i18n="checkBtn">Periksa</button>
+          </form>
+          <div class="checker-result" id="verb-check-result" hidden></div>
+        </div>
+
+        <!-- Searchable Verb Database -->
+        <div class="verb-toolbar">
+          <input type="search" id="verb-search" data-i18n-placeholder="verbSearchPlaceholder" placeholder="Cari kata kerja (misal: write, pergi, makan)..." />
+          <div class="control-group">
+            <button class="chip-btn active" data-verb-filter="all" data-i18n="filterAll">Semua</button>
+            <button class="chip-btn" data-verb-filter="irregular">Irregular</button>
+            <button class="chip-btn" data-verb-filter="regular">Regular</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="verb-table">
+            <thead>
+              <tr>
+                <th>V1 (Base)</th>
+                <th>V2 (Past)</th>
+                <th>V3 (Participle)</th>
+                <th data-i18n="colType">Tipe</th>
+                <th data-i18n="colMeaning">Arti (ID)</th>
+                <th data-i18n="colExample">Contoh</th>
+              </tr>
+            </thead>
+            <tbody id="verb-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: IELTS PREP ZONE -->
+      <section class="tab-panel" id="panel-ielts">
+        <div class="section-header">
+          <h2 data-i18n="ieltsTitle">Zona Persiapan IELTS</h2>
+          <p data-i18n="ieltsDesc">Latih Speaking Simulator, Writing Grader (Band 1.0–9.0), dan Reading Mini-Drills.</p>
+        </div>
+
+        <div class="subtab-bar">
+          <button class="subtab-btn active" data-ielts-tab="speaking">🎙️ Speaking Simulator</button>
+          <button class="subtab-btn" data-ielts-tab="writing">✍️ Writing Grader</button>
+          <button class="subtab-btn" data-ielts-tab="reading">📖 Reading Mini-Drills</button>
+        </div>
+
+        <!-- IELTS Speaking -->
+        <div class="ielts-subpanel active" id="ielts-speaking">
+          <div class="card">
+            <div class="ielts-controls">
+              <label for="ielts-part-select" data-i18n="selectPart">Pilih Bagian:</label>
+              <select id="ielts-part-select">
+                <option value="1">Part 1 — Introduction & Interview</option>
+                <option value="2">Part 2 — Long Turn (Cue Card)</option>
+                <option value="3">Part 3 — Abstract Discussion</option>
+              </select>
+              <button class="btn-secondary" id="btn-new-speaking-q" data-i18n="newPromptBtn">Pertanyaan Baru</button>
+            </div>
+            <div class="prompt-box" id="ielts-speaking-prompt">
+              Tell me about your hometown. What do you like most about living there?
+            </div>
+            <form class="inline-form" id="ielts-speaking-form">
+              <button type="button" class="btn-mic" id="btn-mic-ielts" title="Record Speaking Answer">🎤</button>
+              <input type="text" id="ielts-speaking-input" maxlength="600" data-i18n-placeholder="speakingPlaceholder" placeholder="Ucapkan atau ketik jawabanmu dalam bahasa Inggris..." />
+              <button type="submit" class="btn-primary" data-i18n="submitAnswer">Kirim Jawaban</button>
+            </form>
+            <div class="checker-result" id="ielts-speaking-result" hidden></div>
+          </div>
+        </div>
+
+        <!-- IELTS Writing -->
+        <div class="ielts-subpanel" id="ielts-writing">
+          <div class="card">
+            <div class="prompt-box">
+              <strong data-i18n="writingTaskLabel">Task 2 Essay Prompt:</strong>
+              <span id="ielts-writing-prompt">Some people believe that learning a foreign language should be mandatory in primary school. To what extent do you agree or disagree?</span>
+            </div>
+            <textarea id="ielts-writing-input" rows="7" maxlength="2500" data-i18n-placeholder="writingPlaceholder" placeholder="Tulis esaimu di sini (minimal 50 kata untuk penilaian akurat)..."></textarea>
+            <div class="writing-footer">
+              <span id="word-count">0 words</span>
+              <button class="btn-primary" id="btn-grade-writing" data-i18n="gradeEssayBtn">Nilai Esai (Band 1.0–9.0)</button>
+            </div>
+            <div class="checker-result" id="ielts-writing-result" hidden></div>
+          </div>
+        </div>
+
+        <!-- IELTS Reading -->
+        <div class="ielts-subpanel" id="ielts-reading">
+          <div class="card">
+            <div class="reading-header">
+              <h3 id="reading-title">Passage 1: The Rise of Remote Work</h3>
+              <button class="btn-secondary btn-sm" id="btn-switch-passage" data-i18n="nextPassageBtn">Ganti Bacaan</button>
+            </div>
+            <p class="reading-passage" id="reading-passage"></p>
+            <div class="reading-questions" id="reading-questions"></div>
+            <button class="btn-primary" id="btn-check-reading" data-i18n="checkReadingBtn">Cek Jawaban Reading</button>
+            <div class="checker-result" id="reading-result" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: RANKED TRYOUT & LEADERBOARD -->
+      <section class="tab-panel" id="panel-tryout">
+        <div class="tryout-layout">
+          <!-- Left: Ranked Tryout Arena -->
+          <div class="card tryout-arena">
+            <div class="section-header">
+              <h2 data-i18n="tryoutTitle">Ranked Tryout Anti-Repeat</h2>
+              <p data-i18n="tryoutDesc">10 soal unik dari AI (jawaban disembunyikan & dinilai aman di server). Kumpulkan RP untuk naik dari Bronze ke Diamond!</p>
+            </div>
+
+            <div id="tryout-setup">
+              <div class="form-row">
+                <label for="tryout-username" data-i18n="usernameLabel">Nama Pemain:</label>
+                <input type="text" id="tryout-username" maxlength="24" placeholder="Rian_Dev" />
+              </div>
+              <div class="tryout-stats">
+                <span id="tryout-streak-stat">🔥 Streak: 0</span>
+                <span id="tryout-rp-stat">⭐ Best RP: 0</span>
+              </div>
+              <div class="tier-roadmap">
+                <span class="tier-badge tier-bronze">🥉 Bronze (0+)</span>
+                <span class="tier-badge tier-silver">🥈 Silver (300+)</span>
+                <span class="tier-badge tier-gold">🥇 Gold (550+)</span>
+                <span class="tier-badge tier-platinum">💎 Platinum (750+)</span>
+                <span class="tier-badge tier-diamond">👑 Diamond (900+)</span>
+              </div>
+              <button class="btn-primary btn-lg" id="btn-start-tryout" data-i18n="startTryoutBtn">Mulai Ranked Tryout (10 Soal)</button>
+            </div>
+
+            <div id="tryout-active" hidden>
+              <div class="tryout-hud">
+                <span id="tryout-progress">Question 1 / 10</span>
+                <span class="timer-pill" id="tryout-timer">⏱️ 05:00</span>
+              </div>
+              <div id="tryout-questions-container"></div>
+              <button class="btn-primary btn-lg" id="btn-submit-tryout" data-i18n="submitTryoutBtn">Kirim & Nilai di Server</button>
+            </div>
+
+            <div id="tryout-results" hidden></div>
+          </div>
+
+          <!-- Right: Global Champion & Top 10 Leaderboard -->
+          <div class="card leaderboard-panel">
+            <div class="champion-card" id="champion-spotlight">
+              <div class="champion-crown">👑 #1 CURRENT CHAMPION</div>
+              <div class="champion-name" id="champion-name">Loading...</div>
+              <div class="champion-meta" id="champion-meta">—</div>
+            </div>
+
+            <div class="leaderboard-header">
+              <h3 data-i18n="leaderboardTitle">🏆 Top 10 Global Leaderboard</h3>
+              <span class="sync-badge" id="firebase-status">Local Mode</span>
+            </div>
+
+            <ol class="leaderboard-list" id="leaderboard-list"></ol>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="guide-modal" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title" hidden>
+    <div class="guide-modal-backdrop" data-close-guide></div>
+    <div class="guide-modal-card">
+      <button type="button" class="guide-modal-close" aria-label="Close guide" data-close-guide>×</button>
+      <span class="guide-modal-icon" id="guide-modal-icon">💡</span>
+      <h2 id="guide-modal-title">Panduan</h2>
+      <p id="guide-modal-text"></p>
+      <button type="button" class="btn-primary" id="guide-modal-start">Mengerti</button>
+    </div>
+  </div>
+
+  <script src="galaxy.js"></script>
+  <script src="app.js"></script>
+  <script src="ui-enhance.js"></script>
+</body>
+</html>
