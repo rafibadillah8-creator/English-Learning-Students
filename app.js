@@ -240,6 +240,34 @@ function getTutorProfile() {
   return { id: "liam", name: "Liam", avatar: "liam-avatar.svg" };
 }
 
+function createTutorAvatarElement() {
+  const profile = getTutorProfile();
+  const avatar = document.createElement("div");
+  avatar.className = "msg-avatar";
+  avatar.dataset.profile = profile.id;
+  avatar.setAttribute("aria-label", `${profile.name} avatar`);
+
+  const image = document.createElement("img");
+  image.src = profile.avatar;
+  image.alt = `${profile.name} avatar`;
+  image.draggable = false;
+  avatar.appendChild(image);
+  return avatar;
+}
+
+function animateChatMessage(element) {
+  if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.gsap && typeof window.gsap.fromTo === "function") {
+    window.gsap.fromTo(
+      element,
+      { autoAlpha: 0, y: 14, scale: 0.985 },
+      { autoAlpha: 1, y: 0, scale: 1, duration: 0.38, ease: "power3.out", clearProps: "transform" }
+    );
+  } else {
+    element.classList.add("chat-message-enter");
+  }
+}
+
 function tutorNamedText(text, tutorName = getTutorProfile().name) {
   return String(text || "").replace(/\b(?:Liam|Milo)\b/gi, tutorName);
 }
@@ -259,6 +287,16 @@ function renderTutorIdentity() {
     avatarElement.dataset.profile = profile.id;
   }
   if (avatarElement) avatarElement.setAttribute("aria-label", `${profile.name} avatar`);
+  document.querySelectorAll(".msg-avatar").forEach((avatar) => {
+    if (avatar.dataset.profile === profile.id) return;
+    const image = avatar.querySelector("img");
+    if (image) {
+      image.src = profile.avatar;
+      image.alt = `${profile.name} avatar`;
+    }
+    avatar.dataset.profile = profile.id;
+    avatar.setAttribute("aria-label", `${profile.name} avatar`);
+  });
   document.title = "ELS — English Learning Students";
 
   const tutorTab = document.querySelector('[data-i18n="tabTutor"]');
@@ -463,18 +501,28 @@ function attachSpeechRecognition(buttonEl, inputEl, getLangFn) {
 function appendUserBubble(text) {
   document.getElementById("panel-tutor")?.classList.add("chat-started");
   const box = document.getElementById("chat-messages");
-  const div = document.createElement("div");
-  div.className = "msg msg-user";
-  div.textContent = text;
-  box.appendChild(div);
+  const row = document.createElement("div");
+  row.className = "msg msg-user";
+
+  const bubble = document.createElement("div");
+  bubble.className = "msg-user-bubble";
+  bubble.textContent = text;
+  row.appendChild(bubble);
+  box.appendChild(row);
+  animateChatMessage(row);
   box.scrollTop = box.scrollHeight;
 }
 
 function appendAiBubble(data) {
   document.getElementById("panel-tutor")?.classList.add("chat-started");
   const box = document.getElementById("chat-messages");
-  const div = document.createElement("div");
-  div.className = "msg msg-ai";
+  const row = document.createElement("div");
+  row.className = "msg msg-ai";
+
+  const profile = getTutorProfile();
+  const avatar = createTutorAvatarElement();
+  const content = document.createElement("div");
+  content.className = "msg-content";
 
   const header = document.createElement("div");
   header.className = "msg-ai-header";
@@ -487,13 +535,14 @@ function appendAiBubble(data) {
   const providerLabel = providerLabels[data.provider];
   header.dataset.mood = data.current_mood || "chill";
   header.dataset.modelProvider = providerLabel || "";
-  header.textContent = `${getTutorProfile().name} • ${moodLabel}${providerLabel ? ` • ${providerLabel}` : ""}`;
-  div.appendChild(header);
+  header.dataset.voiceProfile = profile.id;
+  header.textContent = `${profile.name} • ${moodLabel}${providerLabel ? ` • ${providerLabel}` : ""}`;
+  content.appendChild(header);
 
   const engP = document.createElement("p");
   engP.textContent = noEmoji(data.english_reply || "");
   if (data.isWelcome) engP.classList.add("welcome-message-en");
-  div.appendChild(engP);
+  content.appendChild(engP);
 
   // Collapsible Indonesian Translation & Grammar Breakdown
   const indoBox = document.createElement("div");
@@ -511,9 +560,8 @@ function appendAiBubble(data) {
     tipP.textContent = noEmoji(data.grammar_tip_id);
     indoBox.appendChild(tipP);
   }
-  div.appendChild(indoBox);
+  content.appendChild(indoBox);
 
-  // Action buttons
   const actions = document.createElement("div");
   actions.className = "msg-actions";
 
@@ -541,9 +589,11 @@ function appendAiBubble(data) {
   });
 
   actions.append(btnTranslate, btnSpeakEn, btnSpeakId);
-  div.appendChild(actions);
+  content.appendChild(actions);
 
-  box.appendChild(div);
+  row.append(avatar, content);
+  box.appendChild(row);
+  animateChatMessage(row);
   box.scrollTop = box.scrollHeight;
 }
 
@@ -782,11 +832,15 @@ async function handleChatSubmit(messageText) {
   // Show instant typing indicator
   const chatBox = document.getElementById("chat-messages");
   const typingEl = document.createElement("div");
-  typingEl.className = "msg msg-ai";
-  typingEl.textContent = state.ui_language === "id"
+  typingEl.className = "msg msg-ai msg-typing";
+  const typingContent = document.createElement("div");
+  typingContent.className = "msg-content";
+  typingContent.textContent = state.ui_language === "id"
     ? `${getTutorProfile().name} sedang mengetik...`
     : `${getTutorProfile().name} is typing...`;
+  typingEl.append(createTutorAvatarElement(), typingContent);
   chatBox.appendChild(typingEl);
+  animateChatMessage(typingEl);
   chatBox.scrollTop = chatBox.scrollHeight;
 
   try {
