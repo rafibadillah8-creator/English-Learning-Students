@@ -781,6 +781,13 @@ function renderStoredChatMessages(session) {
     }, getTutorProfileById(session.tutor_id), { animate: false, scroll: false });
   }
   messages.forEach((message) => {
+    if (
+      session.lesson_quiz_mode &&
+      !session.lesson_quiz_complete &&
+      message.role === "model" &&
+      message.provider === "mission-quiz-question" &&
+      Number(message.quiz_question_index) === Number(session.lesson_quiz_index || 0)
+    ) return;
     if (message.role === "user") {
       appendUserBubble(message.text || "", { animate: false, scroll: false });
       return;
@@ -796,7 +803,7 @@ function renderStoredChatMessages(session) {
       }, profile, {
         animate: false,
         scroll: false,
-        showTranslation: message.provider === "mission-quiz" && state.ui_language === "id"
+        showTranslation: (message.provider === "mission-quiz" || message.provider === "mission-quiz-question") && state.ui_language === "id"
       });
     }
   });
@@ -990,7 +997,8 @@ async function persistChatTurn(session, messages) {
           english_reply: message.english_reply || "",
           indo_translation: message.indo_translation || "",
           grammar_tip_id: message.grammar_tip_id || "",
-          is_mistake: Boolean(message.is_mistake)
+          is_mistake: Boolean(message.is_mistake),
+          quiz_question_index: Number.isInteger(message.quiz_question_index) ? message.quiz_question_index : null
         };
         batch.set(sessionRef.collection("messages").doc(String(message.sequence).padStart(8, "0")), messageData);
       });
@@ -2079,8 +2087,37 @@ async function loadMissionQuizQuestion(questionIndex) {
     state.roleplay.total_questions = question.total_questions;
     state.roleplay.current_question = question;
     if (state.current_chat_session) {
-      state.current_chat_session.lesson_quiz_index = questionIndex;
-      state.current_chat_session.lesson_quiz_answers = state.roleplay.quiz_answers;
+      const session = state.current_chat_session;
+      const alreadySaved = session.messages.some((message) =>
+        message.role === "model" &&
+        message.provider === "mission-quiz-question" &&
+        Number(message.quiz_question_index) === questionIndex
+      );
+      if (!alreadySaved) {
+        const profile = getTutorProfileById(session.tutor_id || getTutorProfile().id);
+        const now = Date.now();
+        const quizPrompt = {
+          role: "model",
+          text: question.prompt_en,
+          english_reply: question.prompt_en,
+          indo_translation: question.prompt_id || "",
+          grammar_tip_id: "",
+          sequence: session.messages.length,
+          created_at: now,
+          tutor_id: profile.id,
+          tutor_name: profile.name,
+          tutor_avatar: profile.avatar,
+          mood: "chill",
+          provider: "mission-quiz-question",
+          quiz_question_index: questionIndex
+        };
+        session.messages.push(quizPrompt);
+        session.lesson_quiz_index = questionIndex;
+        session.lesson_quiz_answers = state.roleplay.quiz_answers;
+        session.updated_at = now;
+        session.message_count = session.messages.length;
+        await persistChatTurn(session, [quizPrompt]);
+      }
     }
     appendMissionQuizQuestion(question);
     if (state.auto_speak && question.prompt_en) speakText(question.prompt_en, "en-US");
