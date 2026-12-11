@@ -2125,6 +2125,11 @@ async function selectMissionQuizAnswer(question, option, choiceContainer, select
       ui_lang: state.ui_language
     });
     if (state.roleplay?.id !== roleplay.id) return;
+    const inlineStatus = choiceContainer.parentElement.querySelector(".mission-quiz-inline-status");
+    if (inlineStatus) {
+      inlineStatus.hidden = true;
+      inlineStatus.textContent = "";
+    }
 
     const profile = getTutorProfileById(state.current_chat_session?.tutor_id || getTutorProfile().id);
     const answer = {
@@ -2213,46 +2218,58 @@ async function finishMissionQuiz() {
   if (!roleplay?.quiz_mode || roleplay.quiz_complete || state.mission_quiz_loading) return;
   state.mission_quiz_loading = true;
   syncRoleplayBanner();
-  const total = Number(roleplay.total_questions || 5);
-  const correct = roleplay.quiz_answers.filter((answer) => answer.is_correct).length;
-  const score = Math.round((correct / total) * 100);
-  const status = score >= 80 ? "completed" : (score >= 60 ? "almost" : "in_progress");
-  const review = {
-    score,
-    status,
-    feedback: state.ui_language === "id"
-      ? "Kamu menjawab " + correct + " dari " + total + " pertanyaan dengan benar. Setiap pilihan diperiksa berdasarkan konteks dan penggunaan frasa."
-      : "You answered " + correct + " out of " + total + " questions correctly. Every choice was checked against the context and natural phrase usage.",
-    strengths: [state.ui_language === "id" ? correct + "/" + total + " jawaban benar." : correct + "/" + total + " answers correct."],
-    improvements: roleplay.quiz_answers.filter((answer) => !answer.is_correct).slice(0, 3).map((answer) =>
-      answer.target_phrase + " — " + answer.target_phrase_id
-    ),
-    next_step: status === "completed"
-      ? (state.ui_language === "id" ? "Lanjutkan ke chapter berikutnya." : "Continue to the next chapter.")
-      : (state.ui_language === "id" ? "Ulangi misi dan perhatikan frasa yang ditampilkan pada pembahasan." : "Replay the mission and review the phrases shown in the explanations.")
-  };
-  const savedProgress = await recordLessonReview(roleplay.id, review);
-  review.status = savedProgress.status;
-  roleplay.quiz_complete = true;
-  roleplay.last_review = review;
-  if (state.current_chat_session) {
-    state.current_chat_session.lesson_quiz_complete = true;
-    state.current_chat_session.lesson_quiz_result = review;
-    state.current_chat_session.lesson_quiz_index = total;
-    state.current_chat_session.lesson_quiz_answers = roleplay.quiz_answers;
-    await persistChatTurn(state.current_chat_session, []);
+  try {
+    const total = Number(roleplay.total_questions || 5);
+    const correct = roleplay.quiz_answers.filter((answer) => answer.is_correct).length;
+    const score = Math.round((correct / total) * 100);
+    const status = score >= 80 ? "completed" : (score >= 60 ? "almost" : "in_progress");
+    const review = {
+      score,
+      status,
+      feedback: state.ui_language === "id"
+        ? "Kamu menjawab " + correct + " dari " + total + " pertanyaan dengan benar. Setiap pilihan diperiksa berdasarkan konteks dan penggunaan frasa."
+        : "You answered " + correct + " out of " + total + " questions correctly. Every choice was checked against the context and natural phrase usage.",
+      strengths: [state.ui_language === "id" ? correct + "/" + total + " jawaban benar." : correct + "/" + total + " answers correct."],
+      improvements: roleplay.quiz_answers.filter((answer) => !answer.is_correct).slice(0, 3).map((answer) =>
+        answer.target_phrase + " — " + answer.target_phrase_id
+      ),
+      next_step: status === "completed"
+        ? (state.ui_language === "id" ? "Lanjutkan ke chapter berikutnya." : "Continue to the next chapter.")
+        : (state.ui_language === "id" ? "Ulangi misi dan perhatikan frasa yang ditampilkan pada pembahasan." : "Replay the mission and review the phrases shown in the explanations.")
+    };
+    const savedProgress = await recordLessonReview(roleplay.id, review);
+    review.status = savedProgress.status;
+    roleplay.quiz_complete = true;
+    roleplay.last_review = review;
+    if (state.current_chat_session) {
+      state.current_chat_session.lesson_quiz_complete = true;
+      state.current_chat_session.lesson_quiz_result = review;
+      state.current_chat_session.lesson_quiz_index = total;
+      state.current_chat_session.lesson_quiz_answers = roleplay.quiz_answers;
+      await persistChatTurn(state.current_chat_session, []);
+    }
+    renderMissionReviewResult(review, savedProgress);
+    appendAiBubble({
+      english_reply: savedProgress.status === "completed"
+        ? (state.ui_language === "id" ? "Misi selesai! Bagus sekali. Chapter berikutnya sudah terbuka." : "Mission complete! Great work. Your next chapter is now unlocked.")
+        : (state.ui_language === "id" ? "Misi selesai. Lihat pembahasanmu, lalu coba lagi untuk membuka chapter berikutnya." : "Mission finished. Review your feedback, then try again to unlock the next chapter."),
+      indo_translation: review.feedback,
+      grammar_tip_id: "",
+      current_mood: "chill"
+    }, getTutorProfileById(state.current_chat_session?.tutor_id || getTutorProfile().id));
+  } catch (error) {
+    const panel = document.getElementById("mission-review-result");
+    if (panel) {
+      panel.hidden = false;
+      panel.textContent = state.ui_language === "id"
+        ? "Hasil misi belum berhasil disimpan. Progress tetap bisa dicoba lagi."
+        : "The mission result could not be saved. You can retry the mission.";
+    }
+    console.warn("Mission quiz completion failed:", { code: error?.code, message: error?.message });
+  } finally {
+    state.mission_quiz_loading = false;
+    syncRoleplayBanner();
   }
-  renderMissionReviewResult(review, savedProgress);
-  appendAiBubble({
-    english_reply: savedProgress.status === "completed"
-      ? (state.ui_language === "id" ? "Misi selesai! Bagus sekali. Chapter berikutnya sudah terbuka." : "Mission complete! Great work. Your next chapter is now unlocked.")
-      : (state.ui_language === "id" ? "Misi selesai. Lihat pembahasanmu, lalu coba lagi untuk membuka chapter berikutnya." : "Mission finished. Review your feedback, then try again to unlock the next chapter."),
-    indo_translation: review.feedback,
-    grammar_tip_id: "",
-    current_mood: "chill"
-  }, getTutorProfileById(state.current_chat_session?.tutor_id || getTutorProfile().id));
-  state.mission_quiz_loading = false;
-  syncRoleplayBanner();
 }
 
 async function loadLessons() {
