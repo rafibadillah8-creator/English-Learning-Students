@@ -158,3 +158,32 @@ test('A selected provider timeout is reported as an upstream timeout', async () 
     }
   );
 });
+
+
+test('assistant replies use the configured voice tutor name consistently', async () => {
+  const modelReply = {
+    english_reply: "Hello, I'm Liam, your tutor. Milo can help too.",
+    indo_translation: "Halo, aku Liam, tutor kamu.",
+    grammar_tip_id: "💡 Tanya Milo jika butuh bantuan."
+  };
+  await withMockedProviders(
+    { GROQ_API_KEY: 'test-key' },
+    async (url, options) => {
+      const request = JSON.parse(options.body);
+      assert.match(JSON.stringify(request.messages), /You are \\"Milo\\"/);
+      return makeResponse(200, {
+        choices: [{ message: { content: JSON.stringify(modelReply) } }]
+      });
+    },
+    async () => {
+      const res = makeMockRes();
+      const req = makeRequest('groq', 'test-milo-identity');
+      req.body.assistant_name = 'Milo';
+      await chatHandler(req, res);
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.english_reply, "Hello, I'm Milo, your tutor. Milo can help too.");
+      assert.equal(res.body.indo_translation, "Halo, aku Milo, tutor kamu.");
+      assert.equal(res.body.grammar_tip_id, "💡 Tanya Milo jika butuh bantuan.");
+    }
+  );
+});
