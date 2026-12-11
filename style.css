@@ -4996,3 +4996,280 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .quest-progress-track span, .quest-card-progress-track span { transition: none !important; }
 }
+
+
+/* =====================================================================
+   WINDING QUEST PATH + INTERACTIVE A/B/C/D MISSION FLOW
+   ===================================================================== */
+.quest-cards-grid {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  position: relative;
+  gap: 22px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 18px 0 34px;
+}
+.quest-cards-grid::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 24px;
+  bottom: 52px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(to bottom, rgba(168,132,239,.62) 0 8px, transparent 8px 15px);
+  filter: drop-shadow(0 0 5px rgba(158,116,235,.28));
+  pointer-events: none;
+}
+.quest-cards-grid::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 5px);
+  bottom: 25px;
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid rgba(168,132,239,.55);
+  border-bottom: 2px solid rgba(168,132,239,.55);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.quest-card {
+  z-index: 1;
+  flex: 0 0 auto;
+  width: calc(50% - 42px);
+  min-height: 0;
+  margin: 0;
+  overflow: visible;
+}
+.quest-card:nth-child(odd) { align-self: flex-start; margin-right: auto; }
+.quest-card:nth-child(even) { align-self: flex-end; margin-left: auto; }
+.quest-card::after {
+  content: "";
+  position: absolute;
+  top: 39px;
+  width: 42px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(160,125,226,.12), rgba(177,143,244,.8));
+  pointer-events: none;
+}
+.quest-card:nth-child(odd)::after { right: -42px; }
+.quest-card:nth-child(even)::after { left: -42px; transform: rotate(180deg); }
+.quest-card::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: 32px;
+  right: -51px;
+  width: 15px;
+  height: 15px;
+  border: 3px solid #b38bed;
+  border-radius: 50%;
+  background: #191522;
+  box-shadow: 0 0 0 5px rgba(164,124,229,.09), 0 0 16px rgba(164,124,229,.42);
+  pointer-events: none;
+}
+.quest-card:nth-child(even)::before { left: -51px; right: auto; }
+.quest-card.quest-completed::before {
+  border-color: #65d7a7;
+  background: #173a30;
+  box-shadow: 0 0 0 5px rgba(72,202,145,.08), 0 0 16px rgba(72,202,145,.32);
+}
+.quest-card.quest-locked::before {
+  border-color: #666173;
+  background: #1b1922;
+  box-shadow: none;
+}
+.quest-card.quest-in-progress::before,
+.quest-card.quest-almost::before {
+  border-color: #e4b56d;
+  box-shadow: 0 0 0 5px rgba(228,181,109,.08), 0 0 16px rgba(228,181,109,.25);
+}
+.quest-card .quest-description,
+.quest-card h3 { min-height: 0; }
+.quest-card .vocab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 0;
+  margin: 8px 0 2px;
+  list-style: none;
+}
+.quest-card .vocab-list li {
+  padding: 4px 7px;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 7px;
+  color: #a9a2b4;
+  background: rgba(255,255,255,.025);
+  font-size: .67rem;
+  line-height: 1.4;
+}
+.quest-card .vocab-list strong { color: #d8c8f4; }
+.mission-quiz-progress {
+  padding: 7px 10px;
+  border: 1px solid rgba(173,139,239,.22);
+  border-radius: 999px;
+  color: #d5c2f6;
+  background: rgba(143,101,218,.12);
+  font-size: .68rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.msg-mission-question .mission-question-content { max-width: min(760px,calc(100vw - 150px)); }
+.mission-question-meta {
+  display: inline-flex;
+  margin: 1px 0 9px;
+  padding: 5px 8px;
+  border: 1px solid rgba(169,132,237,.18);
+  border-radius: 999px;
+  color: #c8adef;
+  background: rgba(143,101,218,.09);
+  font-size: .61rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+.mission-question-prompt {
+  margin: 0;
+  color: #f3eefb;
+  font-size: 1.02rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.mission-question-translation {
+  margin: 5px 0 0;
+  color: #a49bad;
+  font-size: .76rem;
+  line-height: 1.45;
+}
+.mission-question-instruction {
+  margin: 13px 0 8px;
+  color: #888194;
+  font-size: .69rem;
+}
+.mission-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+}
+.mission-choice {
+  min-width: 0;
+  min-height: 72px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid rgba(169,145,204,.19);
+  border-radius: 12px;
+  color: #e8e2f0;
+  background: linear-gradient(145deg,rgba(38,34,49,.88),rgba(25,23,34,.94));
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.mission-choice:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(179,145,245,.55);
+  background: linear-gradient(145deg,rgba(62,48,82,.85),rgba(30,26,42,.96));
+  box-shadow: 0 8px 22px rgba(0,0,0,.18);
+}
+.mission-choice:focus-visible { outline: 2px solid #c0a0f4; outline-offset: 2px; }
+.mission-choice:disabled { cursor: default; opacity: .72; }
+.mission-choice-letter {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(177,145,237,.28);
+  border-radius: 8px;
+  color: #cbb1f0;
+  background: rgba(149,107,220,.12);
+  font-size: .7rem;
+  font-weight: 850;
+}
+.mission-choice-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 5px; padding-top: 1px; }
+.mission-choice-text { color: #e8e2ef; font-size: .76rem; line-height: 1.45; }
+.mission-choice-translation { color: #8d859a; font-size: .65rem; line-height: 1.35; }
+.mission-choice-arrow { flex: 0 0 auto; align-self: center; color: #776d89; font-size: .8rem; }
+.mission-choice.is-selected { border-color: rgba(180,144,242,.62); background: rgba(132,93,201,.16); }
+.mission-choice.is-correct,
+.mission-choice.is-answer { opacity: 1; border-color: rgba(80,209,151,.55); background: rgba(43,150,108,.12); }
+.mission-choice.is-incorrect { opacity: 1; border-color: rgba(229,132,132,.55); background: rgba(157,66,74,.12); }
+.mission-quiz-inline-status,
+.mission-quiz-loading,
+.mission-quiz-error,
+.mission-quiz-answer-progress {
+  color: #a69db3;
+  font-size: .72rem;
+  line-height: 1.5;
+}
+.mission-quiz-loading {
+  margin: 10px 0 10px 48px;
+  padding: 10px 13px;
+  border: 1px solid rgba(169,145,204,.14);
+  border-radius: 10px;
+  background: rgba(255,255,255,.025);
+}
+.mission-quiz-error {
+  margin: 10px 0 10px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 13px;
+  border: 1px solid rgba(225,158,117,.2);
+  border-radius: 10px;
+  background: rgba(153,96,55,.08);
+}
+.mission-quiz-error p { margin: 0; }
+.mission-quiz-continue {
+  width: min(720px,calc(100% - 48px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 2px 0 14px 48px;
+  padding: 10px 12px;
+  border: 1px solid rgba(169,145,204,.15);
+  border-radius: 12px;
+  background: rgba(27,24,36,.7);
+}
+.mission-quiz-continue span { color: #91899d; font-size: .69rem; }
+.mission-quiz-next-button { flex: 0 0 auto; min-height: 36px; padding: 8px 13px; font-size: .72rem; }
+.mission-quiz-answer-progress { margin: 3px 0 8px 48px; color: #bda9df; }
+#chat-form[hidden], .chat-quick-prompts[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  .quest-cards-grid { gap: 17px; padding-left: 34px; }
+  .quest-cards-grid::before { left: 10px; top: 22px; bottom: 34px; }
+  .quest-cards-grid::after { left: 5px; bottom: 14px; }
+  .quest-card,
+  .quest-card:nth-child(odd),
+  .quest-card:nth-child(even) {
+    width: 100%;
+    align-self: stretch;
+    margin: 0;
+  }
+  .quest-card::after,
+  .quest-card:nth-child(odd)::after,
+  .quest-card:nth-child(even)::after {
+    left: -24px;
+    right: auto;
+    width: 24px;
+    transform: none;
+  }
+  .quest-card::before,
+  .quest-card:nth-child(odd)::before,
+  .quest-card:nth-child(even)::before { left: -32px; right: auto; }
+  .mission-choice-grid { grid-template-columns: 1fr; }
+  .msg-mission-question .mission-question-content { max-width: calc(100vw - 108px); }
+  .mission-quiz-continue {
+    width: calc(100% - 44px);
+    margin-left: 44px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .mission-choice { transition: none !important; } }
